@@ -59,6 +59,8 @@ if _merged:
             f"-D{_rt}_INSTALL_RUNTIME_DIR=bin",
         ]
     configure_args += [
+        # flang-rt has no variable of its own and uses this one directly
+        "-DRUNTIMES_CMAKE_ARGS=-DCMAKE_INSTALL_INCLUDEDIR=/include",
         "-DLIBUNWIND_INSTALL_INCLUDE_DIR=include",
         "-DLIBUNWIND_INSTALL_RUNTIME_DIR=bin",
         # these are PATH cache entries, which cmake would make absolute
