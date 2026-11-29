@@ -101,3 +101,28 @@ class DestPath(pathlib.PosixPath):
     @property
     def parent(self):
         return self._plain().parent
+
+
+# Template fields that hold destdir-relative paths or patterns, written for
+# the /usr layout like everything else in the templates.
+PATH_FIELDS = (
+    "broken_symlinks",
+    "file_modes",
+    "file_xattrs",
+    "nopie_files",
+    "nostrip_files",
+    "protected_paths",
+    "skip_dependencies",
+)
+
+
+def translate_fields(pkg):
+    """Translate the path fields of a template or subpackage in place."""
+    if not merged():
+        return
+    for fl in PATH_FIELDS:
+        val = getattr(pkg, fl)
+        if isinstance(val, dict):
+            setattr(pkg, fl, {rel(k): v for k, v in val.items()})
+        else:
+            setattr(pkg, fl, [rel(v) for v in val])

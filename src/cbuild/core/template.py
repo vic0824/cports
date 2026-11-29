@@ -982,6 +982,8 @@ class Template(Package):
                 # validated, set
                 setattr(self, fl, flv)
 
+        layout.translate_fields(self)
+
         # transform options
         ropts = {}
 
@@ -1073,6 +1075,8 @@ class Template(Package):
                         f"invalid value for field {fl}",
                         hint=f"expected '{fl_t}' but got '{flv_t}'",
                     )
+
+            layout.translate_fields(sp)
 
             # deal with options
             ropts = {}
