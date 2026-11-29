@@ -170,7 +170,9 @@ else:
     ]
 
 # from stage 2 only, pointless to build before
-_enable_mlir = self.stage >= 2 and not self.profile.cross
+# Nonux leaves out flang and MLIR (decision H-9): nothing in cports uses
+# them, and they roughly double the build time
+_enable_mlir = self.stage >= 2 and not self.profile.cross and not _merged
 _enable_flang = _enable_mlir and self.profile.wordsize == 64
 
 if _enable_mlir:
