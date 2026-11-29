@@ -1,0 +1,106 @@
+clang: system headers and libraries without /usr.
+
+Why: with the Nonux layout (prefix /, docs/hier.md) headers live in /include
+and libraries in /lib. The Linux driver of clang looks for headers in
+<sysroot>/usr/local/include and <sysroot>/usr/include (plus
+/usr/include/fortify, added by Chimera's patch 0015) and for libraries in
+/usr/lib as well. Without this patch clang does not even find stdc-predef.h,
+which Chimera's patch 0025 always includes.
+
+What changes, only in the Linux driver (Linux.cpp) and in the libc++ header
+search (Gnu.cpp):
+
+- C headers: <sysroot>/include/fortify (musl only), then <sysroot>/include,
+  instead of /usr/local/include, /usr/include/fortify and /usr/include;
+  Chimera's order is kept, with clang's own headers after the libc ones;
+- libraries: /usr/lib and /usr/<libdir> dropped, /lib stays;
+- libc++ headers: <driver>/../include/c++/v1 as before, then
+  <sysroot>/include/c++/v1 instead of the two variants under /usr.
+
+Why not -DC_INCLUDE_DIRS=/include, as the technical note suggested: an
+absolute path in C_INCLUDE_DIRS does not get the sysroot prefix, so --sysroot
+would stop working for headers; also the function returns right away and
+skips both /include/fortify and the trailing clang headers, which on musl
+must come after the libc ones.
+
+The rest of the GCC detection (Gnu.cpp, <sysroot>/usr/lib/gcc prefixes) is
+left alone: Nonux has no GCC and those directories do not exist.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory), after the
+Chimera patches; it relies on Chimera's 0013 and 0015.
+
+Upstream: not suitable, neither for LLVM nor for Chimera, since it adapts
+clang to a non-FHS layout. The clean upstream route would be a configure
+option for the system prefix inside the sysroot.
+
+--- a/clang/lib/Driver/ToolChains/Linux.cpp
++++ b/clang/lib/Driver/ToolChains/Linux.cpp
+@@ -369,18 +369,14 @@
+         Paths);
+   }
+ 
+-  addPathIfExists(D, concat(SysRoot, "/usr/lib", MultiarchTriple), Paths);
+-  addPathIfExists(D, concat(SysRoot, "/usr", OSLibDir), Paths);
+   if (IsRISCV) {
+     StringRef ABIName = tools::riscv::getRISCVABI(Args, Triple);
+     addPathIfExists(D, concat(SysRoot, "/", OSLibDir, ABIName), Paths);
+-    addPathIfExists(D, concat(SysRoot, "/usr", OSLibDir, ABIName), Paths);
+   }
+ 
+   Generic_GCC::AddMultiarchPaths(D, SysRoot, OSLibDir, Paths);
+ 
+   addPathIfExists(D, concat(SysRoot, "/lib"), Paths);
+-  addPathIfExists(D, concat(SysRoot, "/usr/lib"), Paths);
+ }
+ 
+ ToolChain::RuntimeLibType Linux::GetDefaultRuntimeLibType() const {
+@@ -799,8 +795,6 @@
+   if (std::optional<std::string> Path = getStdlibIncludePath())
+     addSystemInclude(DriverArgs, CC1Args, *Path);
+ 
+-  // LOCAL_INCLUDE_DIR
+-  addSystemInclude(DriverArgs, CC1Args, concat(SysRoot, "/usr/local/include"));
+   // TOOL_INCLUDE_DIR
+   AddMultilibIncludeArgs(DriverArgs, CC1Args);
+ 
+@@ -829,16 +823,10 @@
+   if (getTriple().getOS() == llvm::Triple::RTEMS)
+     return;
+ 
+-  if (getTriple().isMusl()) {
+-    addExternCSystemInclude(DriverArgs, CC1Args, concat(SysRoot, "/usr/include/fortify"));
+-  } else {
+-    // Preserve original clang behavior for non-musl triples, but for musl
+-    // this just gets in the way and none of our crosstoolchains are ever
+-    // actually built this way (and we'd have to figure out fortify for it)
+-    addExternCSystemInclude(DriverArgs, CC1Args, concat(SysRoot, "/include"));
+-  }
++  if (getTriple().isMusl())
++    addExternCSystemInclude(DriverArgs, CC1Args, concat(SysRoot, "/include/fortify"));
+ 
+-  addExternCSystemInclude(DriverArgs, CC1Args, concat(SysRoot, "/usr/include"));
++  addExternCSystemInclude(DriverArgs, CC1Args, concat(SysRoot, "/include"));
+ 
+   if (!DriverArgs.hasArg(options::OPT_nobuiltininc) && getTriple().isMusl())
+     addSystemInclude(DriverArgs, CC1Args, ResourceDirInclude);
+--- a/clang/lib/Driver/ToolChains/Gnu.cpp
++++ b/clang/lib/Driver/ToolChains/Gnu.cpp
+@@ -3323,14 +3323,10 @@
+     return;
+   // If this is a development, non-installed, clang, libcxx will
+   // not be found at ../include/c++ but it likely to be found at
+-  // one of the following two locations:
+-  SmallString<128> UsrLocalIncludeDir(SysRoot);
+-  llvm::sys::path::append(UsrLocalIncludeDir, "usr", "local", "include");
+-  if (AddIncludePath(UsrLocalIncludeDir))
+-    return;
+-  SmallString<128> UsrIncludeDir(SysRoot);
+-  llvm::sys::path::append(UsrIncludeDir, "usr", "include");
+-  if (AddIncludePath(UsrIncludeDir))
++  // the following location:
++  SmallString<128> IncludeDir(SysRoot);
++  llvm::sys::path::append(IncludeDir, "include");
++  if (AddIncludePath(IncludeDir))
+     return;
+ }
+ 

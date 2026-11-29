@@ -1,0 +1,95 @@
+scan-build: internal executables in /lib/clang-analyzer.
+
+Why: with the Nonux layout a package's internal executables live in
+/lib/<package>/ (docs/hier.md, D-6). With the / prefix only, the LLVM
+template installs the scan-build helpers (ccc-analyzer, c++-analyzer) and
+the scan-build-py ones (analyze-cc, analyze-c++, intercept-cc,
+intercept-c++) with CMAKE_INSTALL_LIBEXECDIR=/lib/clang-analyzer, instead of
+directly in /lib next to the libraries.
+
+What changes:
+
+- scan-build looks for ccc-analyzer and c++-analyzer in ../lib/clang-analyzer
+  relative to /bin (Chimera's patch 0028 looks in ../lib);
+- analyze-build looks for analyze-cc and analyze-c++ in
+  ../lib/clang-analyzer (upstream: ../libexec, which does not exist once
+  Chimera moves libexec);
+- the four Python helpers find libscanbuild in their parent directory, /lib,
+  instead of /lib/lib.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory), after the
+Chimera patches; it relies on Chimera's 0028.
+
+Upstream: not suitable as is. The analyze-build issue with a moved libexec
+exists in Chimera too and could be reported separately.
+
+--- a/clang/tools/scan-build/bin/scan-build
++++ b/clang/tools/scan-build/bin/scan-build
+@@ -1908,8 +1908,8 @@
+ 
+ # Determine the location of ccc-analyzer.
+ my $AbsRealBin = Cwd::realpath($RealBin);
+-my $Cmd = "$AbsRealBin/../lib/ccc-analyzer";
+-my $CmdCXX = "$AbsRealBin/../lib/c++-analyzer";
++my $Cmd = "$AbsRealBin/../lib/clang-analyzer/ccc-analyzer";
++my $CmdCXX = "$AbsRealBin/../lib/clang-analyzer/c++-analyzer";
+ 
+ # Portability: use less strict but portable check -e (file exists) instead of
+ # non-portable -x (file is executable). On some windows ports -x just checks
+--- a/clang/tools/scan-build-py/lib/libscanbuild/analyze.py
++++ b/clang/tools/scan-build-py/lib/libscanbuild/analyze.py
+@@ -52,8 +52,8 @@
+ 
+ scanbuild_dir = os.path.dirname(os.path.realpath(__import__("sys").argv[0]))
+ 
+-COMPILER_WRAPPER_CC = os.path.join(scanbuild_dir, "..", "libexec", "analyze-cc")
+-COMPILER_WRAPPER_CXX = os.path.join(scanbuild_dir, "..", "libexec", "analyze-c++")
++COMPILER_WRAPPER_CC = os.path.join(scanbuild_dir, "..", "lib", "clang-analyzer", "analyze-cc")
++COMPILER_WRAPPER_CXX = os.path.join(scanbuild_dir, "..", "lib", "clang-analyzer", "analyze-c++")
+ 
+ CTU_EXTDEF_MAP_FILENAME = "externalDefMap.txt"
+ CTU_TEMP_DEFMAP_FOLDER = "tmpExternalDefMaps"
+--- a/clang/tools/scan-build-py/libexec/analyze-cc
++++ b/clang/tools/scan-build-py/libexec/analyze-cc
+@@ -7,7 +7,7 @@
+ import sys
+ import os.path
+ this_dir = os.path.dirname(os.path.realpath(__file__))
+-sys.path.append(os.path.join(os.path.dirname(this_dir), 'lib'))
++sys.path.append(os.path.dirname(this_dir))
+ 
+ from libscanbuild.analyze import analyze_compiler_wrapper
+ sys.exit(analyze_compiler_wrapper())
+--- a/clang/tools/scan-build-py/libexec/analyze-c++
++++ b/clang/tools/scan-build-py/libexec/analyze-c++
+@@ -7,7 +7,7 @@
+ import sys
+ import os.path
+ this_dir = os.path.dirname(os.path.realpath(__file__))
+-sys.path.append(os.path.join(os.path.dirname(this_dir), 'lib'))
++sys.path.append(os.path.dirname(this_dir))
+ 
+ 
+ from libscanbuild.analyze import analyze_compiler_wrapper
+--- a/clang/tools/scan-build-py/libexec/intercept-cc
++++ b/clang/tools/scan-build-py/libexec/intercept-cc
+@@ -7,7 +7,7 @@
+ import sys
+ import os.path
+ this_dir = os.path.dirname(os.path.realpath(__file__))
+-sys.path.append(os.path.join(os.path.dirname(this_dir), 'lib'))
++sys.path.append(os.path.dirname(this_dir))
+ 
+ from libscanbuild.intercept import intercept_compiler_wrapper
+ sys.exit(intercept_compiler_wrapper())
+--- a/clang/tools/scan-build-py/libexec/intercept-c++
++++ b/clang/tools/scan-build-py/libexec/intercept-c++
+@@ -7,7 +7,7 @@
+ import sys
+ import os.path
+ this_dir = os.path.dirname(os.path.realpath(__file__))
+-sys.path.append(os.path.join(os.path.dirname(this_dir), 'lib'))
++sys.path.append(os.path.dirname(this_dir))
+ 
+ from libscanbuild.intercept import intercept_compiler_wrapper
+ sys.exit(intercept_compiler_wrapper())

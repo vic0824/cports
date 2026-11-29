@@ -1,14 +1,19 @@
+from cbuild.util import layout as _layout
+
 pkgname = "llvm23"
 pkgver = "23.1.6"
 _majver = pkgver[0:2]
 pkgrel = 1
 build_style = "cmake"
-_pfx = f"usr/lib/llvm{_majver}"
+# Nonux (H-7): with no /usr there is a single LLVM, installed with the "/"
+# prefix straight into /bin, /lib, /include and /share; "usr" here is what
+# cbuild translates to the root of the destdir
+_merged = _layout.merged()
+_pfx = "usr" if _merged else f"usr/lib/llvm{_majver}"
+# the host tools of the build root, which keeps the Chimera layout
+_hpfx = f"usr/lib/llvm{_majver}"
 configure_args = [
     "-DCMAKE_BUILD_TYPE=Release",
-    f"-DCMAKE_INSTALL_PREFIX=/{_pfx}",
-    # use rpath so the installed tools always use their own libs
-    f"-DCMAKE_INSTALL_RPATH=/{_pfx}/lib",
     "-DENABLE_LINKER_BUILD_ID=ON",
     "-DCOMPILER_RT_USE_BUILTINS_LIBRARY=ON",
     # only build that target
@@ -39,6 +44,35 @@ configure_args = [
     "-DLIBUNWIND_USE_COMPILER_RT=ON",
     "-DMLIR_INSTALL_AGGREGATE_OBJECTS=OFF",
 ]
+if _merged:
+    # the prefix comes from cbuild; internal helpers (scan-build) go in a
+    # directory of their own, see patches-nonux
+    configure_args += ["-DCMAKE_INSTALL_LIBEXECDIR=/lib/clang-analyzer"]
+    # the runtimes are a separate cmake project that does not get the
+    # install directories from cbuild, and with a "/" prefix GNUInstallDirs
+    # puts them under usr/; set each one, relative to the prefix
+    _rdir = f"lib/clang/{_majver}"
+    for _rt in ["LIBCXX", "LIBCXXABI"]:
+        configure_args += [
+            f"-D{_rt}_INSTALL_INCLUDE_DIR=include/c++/v1",
+            f"-D{_rt}_INSTALL_INCLUDE_TARGET_DIR=include/c++/v1",
+            f"-D{_rt}_INSTALL_RUNTIME_DIR=bin",
+        ]
+    configure_args += [
+        "-DLIBUNWIND_INSTALL_INCLUDE_DIR=include",
+        "-DLIBUNWIND_INSTALL_RUNTIME_DIR=bin",
+        # these are PATH cache entries, which cmake would make absolute
+        # relative to the build directory
+        f"-DCOMPILER_RT_INSTALL_BINARY_DIR=/{_rdir}/bin",
+        f"-DCOMPILER_RT_INSTALL_INCLUDE_DIR=/{_rdir}/include",
+        f"-DCOMPILER_RT_INSTALL_DATA_DIR=/{_rdir}/share",
+    ]
+else:
+    configure_args += [
+        f"-DCMAKE_INSTALL_PREFIX=/{_pfx}",
+        # use rpath so the installed tools always use their own libs
+        f"-DCMAKE_INSTALL_RPATH=/{_pfx}/lib",
+    ]
 cmake_dir = "llvm"
 hostmakedepends = [
     "cmake",
@@ -177,13 +211,13 @@ def init_configure(self):
 
     # grab these from the host
     self.configure_args += [
-        f"-DLLVM_NATIVE_TOOL_DIR=/{_pfx}/bin",
-        f"-DLLVM_CONFIG_PATH=/{_pfx}/bin/llvm-config",
-        f"-DLLVM_HEADERS_TABLEGEN=/{_pfx}/bin/llvm-tblgen",
-        f"-DLLVM_TABLEGEN=/{_pfx}/bin/llvm-tblgen",
-        f"-DLLVM_HEADERS_TABLEGEN=/{_pfx}/bin/llvm-tblgen",
-        f"-DCLANG_TABLEGEN=/{_pfx}/bin/clang-tblgen",
-        f"-DCLANG_TIDY_CONFUSABLE_CHARS_GEN=/{_pfx}/bin/clang-tidy-confusable-chars-gen",
+        f"-DLLVM_NATIVE_TOOL_DIR=/{_hpfx}/bin",
+        f"-DLLVM_CONFIG_PATH=/{_hpfx}/bin/llvm-config",
+        f"-DLLVM_HEADERS_TABLEGEN=/{_hpfx}/bin/llvm-tblgen",
+        f"-DLLVM_TABLEGEN=/{_hpfx}/bin/llvm-tblgen",
+        f"-DLLVM_HEADERS_TABLEGEN=/{_hpfx}/bin/llvm-tblgen",
+        f"-DCLANG_TABLEGEN=/{_hpfx}/bin/clang-tblgen",
+        f"-DCLANG_TIDY_CONFUSABLE_CHARS_GEN=/{_hpfx}/bin/clang-tidy-confusable-chars-gen",
     ]
 
 
@@ -264,8 +298,8 @@ def post_install(self):
     # make global links for all bins
     self.install_dir("usr/bin")
     for lbin in sorted((self.destdir / f"{_pfx}/bin").iterdir()):
-        if lbin.name.endswith(f"-{_majver}"):
-            # skip internally versioned bins
+        if lbin.name.endswith(f"-{_majver}") or _merged:
+            # skip internally versioned bins; with no /usr they are global
             continue
         self.install_link(
             f"usr/bin/{lbin.name}-{_majver}",
@@ -283,6 +317,11 @@ def post_install(self):
         self.install_link(
             f"{cpfx}/{trip}-{cf}-{_majver}", "../../../bin/ccache"
         )
+
+    # with no /usr the runtimes and their headers are already in /lib and
+    # /include, the only copy there is
+    if _merged:
+        return
 
     # move runtimes into default prefix as only one link copy is allowed
     for lname in [
@@ -319,8 +358,8 @@ def _verbin(self, binf):
         rself.error(f"no matches for '{binf}'")
     for lbin in globl:
         self.take(f"{_pfx}/bin/{lbin.name}")
-        if lbin.name.endswith(f"-{_majver}"):
-            # skip internally versioned bins
+        if lbin.name.endswith(f"-{_majver}") or _merged:
+            # skip internally versioned bins; with no /usr they are global
             continue
         # global symlink
         self.take(f"usr/bin/{lbin.name}-{_majver}")
@@ -345,6 +384,9 @@ def _verlib(self, libf):
         rself.error(f"no matches for '{libf}'")
     for llib in globl:
         self.take(f"{_pfx}/lib/{llib.name}")
+        if _merged:
+            # already in /lib
+            continue
         # global symlink
         self.make_link(
             f"usr/lib/{llib.name}", f"../lib/llvm{_majver}/lib/{llib.name}"
@@ -459,7 +501,7 @@ def _(self):
     return install
 
 
-@split("clang-tools-extra-default")
+@split("clang-tools-extra-default", not _merged)
 def _(self):
     self.subdesc = "extra Clang tools default links"
 
@@ -473,7 +515,7 @@ def _(self):
     return lambda: _verbins(self, "binutils", False)
 
 
-@split("binutils-default")
+@split("binutils-default", not _merged)
 def _(self):
     self.subdesc = "binary manipulation tools default links"
     self.replaces = ["elftoolchain<0.7.1_svn20230501"]
@@ -500,13 +542,16 @@ def _(self):
         _vergen(self, "lib/cmake/clang")
         _vergen(self, "share/clang")
         _vergen(self, "share/clang-doc")
-        # versioned ccache links
-        self.take(f"usr/lib/ccache/bin/*-{_majver}")
+        # versioned ccache links; all of them with no /usr
+        if _merged:
+            self.take("usr/lib/ccache/bin")
+        else:
+            self.take(f"usr/lib/ccache/bin/*-{_majver}")
 
     return install
 
 
-@split("clang-default")
+@split("clang-default", not _merged)
 def _(self):
     self.subdesc = "C language family frontend default links"
     self.replaces = ["ccache<4.14"]
@@ -569,16 +614,20 @@ def _(self):
         _verbins(self, "clang-analyzer", False)
         _vergen(self, "lib/libear")
         _vergen(self, "lib/libscanbuild")
-        _vergen(self, "lib/analyze-*")
-        _vergen(self, "lib/*analyzer")
-        _vergen(self, "lib/intercept-*")
+        if _merged:
+            # see CMAKE_INSTALL_LIBEXECDIR
+            _vergen(self, "lib/clang-analyzer")
+        else:
+            _vergen(self, "lib/analyze-*")
+            _vergen(self, "lib/*analyzer")
+            _vergen(self, "lib/intercept-*")
         _vergen(self, "share/scan-*")
         _vergen(self, "share/man/man1/scan-build.1")
 
     return install
 
 
-@split("clang-analyzer-default")
+@split("clang-analyzer-default", not _merged)
 def _(self):
     self.subdesc = "source code analysis default links"
 
@@ -610,7 +659,7 @@ def _(self):
     return lambda: _verbins(self, "flang", False)
 
 
-@split("flang-default", _enable_flang)
+@split("flang-default", _enable_flang and not _merged)
 def _(self):
     self.subdesc = "Fortran frontend default links"
 
@@ -651,7 +700,7 @@ def _(self):
     return lambda: _verbins(self, "mlir", False)
 
 
-@split("mlir-default", _enable_mlir)
+@split("mlir-default", _enable_mlir and not _merged)
 def _(self):
     self.subdesc = "MLIR default links"
 
@@ -779,7 +828,7 @@ def _(self):
     return lambda: _verbins(self, "lld", False)
 
 
-@split("lld-default")
+@split("lld-default", not _merged)
 def _(self):
     self.subdesc = "linker default links"
 
@@ -843,7 +892,9 @@ def _(self):
     return install
 
 
-@split("default")
+# with no /usr there is a single version and no default links: the
+# versioned subpackages above hold the only copy, see main/llvm
+@split("default", not _merged)
 def _(self):
     self.subdesc = "default links"
 

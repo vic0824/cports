@@ -1,10 +1,15 @@
+from cbuild.util import layout as _layout
+
 pkgname = "llvm"
 pkgver = "23.1.6"
 _majver = pkgver[0:2]
 pkgrel = 1
 build_style = "meta"
+# Nonux (H-7): with no /usr llvm23 builds no "-default" link packages, its
+# versioned subpackages are the providers
+_merged = _layout.merged()
 depends = [
-    f"llvm{_majver}-default",
+    f"llvm{_majver}" if _merged else f"llvm{_majver}-default",
     self.with_pkgver("llvm-libs"),
     self.with_pkgver("llvm-binutils"),
     self.with_pkgver("llvm-runtimes"),
@@ -213,7 +218,7 @@ def _genpkg(
         self.provides = []
         self.options = ["empty"]
         # the real provider
-        if use_default:
+        if use_default and not _merged:
             self.depends.append(f"llvm{_majver}-{sname}-default")
         else:
             self.depends.append(f"llvm{_majver}-{sname}")
