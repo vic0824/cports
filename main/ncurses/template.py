@@ -1,3 +1,5 @@
+from cbuild.util import layout as _layout
+
 pkgname = "ncurses"
 pkgver = "6.6"
 pkgrel = 0
@@ -15,7 +17,7 @@ configure_args = [
     "--with-shared",
     "--with-manpage-symlinks",
     "--with-manpage-format=normal",
-    "--with-pkg-config-libdir=/usr/lib/pkgconfig",
+    f"--with-pkg-config-libdir={_layout.path('lib/pkgconfig')}",
     "ac_cv_path_ac_pt_PKG_CONFIG=/usr/bin/pkg-config",
 ]
 # a hack to disable ncurses's magic detection code

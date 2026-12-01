@@ -1,10 +1,12 @@
+from cbuild.util import layout as _layout
+
 # run testsuites for python-cffi and gjs on all archs on updates
 pkgname = "libffi8"
 pkgver = "3.8.2"
 pkgrel = 0
 build_style = "gnu_configure"
 configure_args = [
-    "--includedir=/usr/include",
+    f"--includedir={_layout.path('include')}",
     "--disable-multi-os-directory",
     "--with-pic",
     # https://github.com/libffi/libffi/pull/647

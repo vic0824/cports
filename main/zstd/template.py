@@ -1,3 +1,5 @@
+from cbuild.util import layout as _layout
+
 pkgname = "zstd"
 pkgver = "1.6.0"
 pkgrel = 0
@@ -16,19 +18,21 @@ hardening = ["!vis", "!cfi"]
 # also, replaces zstd program that is then installed with a different, static one
 options = ["!check"]
 
+_prefix = f"PREFIX={_layout.prefix()}"
+
 
 def build(self):
-    self.do("make", f"-j{self.make_jobs}", "PREFIX=/usr", "lib-mt")
+    self.do("make", f"-j{self.make_jobs}", _prefix, "lib-mt")
     self.do(
         "make",
         f"-j{self.make_jobs}",
-        "PREFIX=/usr",
+        _prefix,
         "-C",
         "programs",
         "zstd-dll",
         "LIB_BINDIR=../lib",
     )
-    self.do("make", f"-j{self.make_jobs}", "PREFIX=/usr", "-C", "contrib/pzstd")
+    self.do("make", f"-j{self.make_jobs}", _prefix, "-C", "contrib/pzstd")
 
 
 def check(self):
@@ -36,12 +40,12 @@ def check(self):
 
 
 def install(self):
-    self.do("make", "PREFIX=/usr", f"DESTDIR={self.chroot_destdir}", "install")
+    self.do("make", _prefix, f"DESTDIR={self.chroot_destdir}", "install")
     self.do(
         "make",
         "-C",
         "contrib/pzstd",
-        "PREFIX=/usr",
+        _prefix,
         f"DESTDIR={self.chroot_destdir}",
         "install",
     )

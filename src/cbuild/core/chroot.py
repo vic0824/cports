@@ -8,13 +8,25 @@ import pathlib
 import binascii
 from tempfile import mkstemp, mkdtemp
 
-from cbuild.core import logger, paths, errors
+from cbuild.core import logger, paths, errors, layout
 from cbuild.apk import cli as apki, sign as signi
 from cbuild.util import flock
 
 _chroot_checked = False
 _chroot_ready = False
 _extra_pkgs = []
+
+
+def local_deps():
+    """Whether the build root may take packages from the local repository.
+
+    With the prefix-less target layout the local repository holds packages
+    built for that layout, while the build root keeps the Chimera layout.
+    Installing them there would put headers in /include and pkg-config files
+    in /lib/pkgconfig, where the build root's tools do not look. The build
+    root then takes its packages from the remote repositories only.
+    """
+    return not layout.merged()
 
 
 def host_cpu():
@@ -587,6 +599,7 @@ def cleanup_world(bootstrapping, prof=None, perform=True):
         template.get_cats(),
         capture_output=True,
         chroot=True,
+        allow_local=local_deps(),
     )
 
     if f_ret.returncode != 0:
@@ -614,10 +627,22 @@ def update(pkg):
     _prepare_etc()
 
     with flock.lock(flock.apklock(host_cpu())):
-        fret = apki.call("update", ["-q"], pkg, use_stage=True, chroot=True)
+        fret = apki.call(
+            "update",
+            ["-q"],
+            pkg,
+            use_stage=True,
+            chroot=True,
+            allow_local=local_deps(),
+        )
         if fret.returncode == 0:
             fret = apki.call(
-                "upgrade", ["--available"], pkg, use_stage=True, chroot=True
+                "upgrade",
+                ["--available"],
+                pkg,
+                use_stage=True,
+                chroot=True,
+                allow_local=local_deps(),
             )
         if fret.returncode != 0:
             raise errors.CbuildException("failed to update bldroot")

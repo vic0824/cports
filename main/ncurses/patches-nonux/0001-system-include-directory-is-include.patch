@@ -1,0 +1,61 @@
+ncurses: the system header directory is /include.
+
+Why: ncursesw6-config and the generated .pc files leave out -I<includedir>
+when includedir is the compiler's default, which the scripts take to be
+/usr/include. In the Nonux layout the default is /include (docs/hier.md), so
+without this patch every .pc file gets "-I${includedir}" (-I/include) and
+ncursesw6-config prints "-I/include". The flag is redundant, and with
+--sysroot it points at the headers of the build machine instead of the
+sysroot ones.
+
+What changes: the comparisons with "/usr/include" in misc/gen-pkgconfig.in
+and misc/ncurses-config.in use "/include". The ncurses-config check of
+standard library directories already lists /lib.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory), after
+the Chimera patches.
+
+Upstream: not as is. Taking the default header directory from configure
+(the compiler's search list) instead of a fixed string could be proposed.
+
+diff --git a/misc/gen-pkgconfig.in b/misc/gen-pkgconfig.in
+index c369dd2..8bc0bd7 100644
+--- a/misc/gen-pkgconfig.in
++++ b/misc/gen-pkgconfig.in
+@@ -72,9 +72,9 @@ MENU_LIBRARY="${MENU_NAME}@USE_ARG_SUFFIX@"
+ PANEL_LIBRARY="${PANEL_NAME}@USE_ARG_SUFFIX@"
+ 
+ CFLAGS="@PKG_CFLAGS@"
+-if [ "$includedir" != "/usr/include" ]; then
++if [ "$includedir" != "/include" ]; then
+ 	includetop=`echo "$includedir" | sed -e 's,/include/[^/]*$,/include,'`
+-	[ "$includetop" = "/usr/include" ] && includetop="$includedir"
++	[ "$includetop" = "/include" ] && includetop="$includedir"
+ 	CFLAGS="$CFLAGS -I\${includedir}"
+ 	if [ "x$includetop" != "x$includedir" ]
+ 	then
+diff --git a/misc/ncurses-config.in b/misc/ncurses-config.in
+index ea3ad0d..407db46 100644
+--- a/misc/ncurses-config.in
++++ b/misc/ncurses-config.in
+@@ -96,9 +96,9 @@ else
+ fi
+ 
+ CFLAGS="@PKG_CFLAGS@"
+-if [ "$includesubdir" != "/usr/include" ]; then
++if [ "$includesubdir" != "/include" ]; then
+ 	CFLAGS="$CFLAGS -I${includesubdir}"
+-	if [ "$includedir" != "/usr/include" ]; then
++	if [ "$includedir" != "/include" ]; then
+ 		[ x@WITH_OVERWRITE@ = xno ] && CFLAGS="$CFLAGS -I${includedir}"
+ 	fi
+ fi
+@@ -318,7 +318,7 @@ while [ $# -gt 0 ]; do
+ 		INCS=
+ 		if [ "x@WITH_OVERWRITE@" = xno ]; then
+ 			INCS="${includesubdir}"
+-		elif [ "${includedir}" != /usr/include ]; then
++		elif [ "${includedir}" != /include ]; then
+ 			INCS="${includedir}"
+ 		fi
+ 		echo "$INCS"

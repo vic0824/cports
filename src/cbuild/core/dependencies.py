@@ -178,6 +178,7 @@ def _install_from_repo(pkg, pkglist, cross=False):
             capture_output=True,
             arch=pkg.profile.arch,
             chroot=True,
+            allow_local=chroot.local_deps(),
         )
     else:
         # write world file and fix instead of adding to account for previous
@@ -194,6 +195,7 @@ def _install_from_repo(pkg, pkglist, cross=False):
             pkg,
             capture_output=True,
             chroot=True,
+            allow_local=chroot.local_deps(),
         )
     if ret.returncode != 0:
         outl = ret.stderr.strip().decode()
@@ -226,6 +228,7 @@ def _get_vers(pkgs, pkg, sysp, arch):
             root=sysp,
             arch=arch,
             return_repos=True,
+            allow_local=chroot.local_deps(),
         )
     if not vers:
         return {}, None
@@ -317,6 +320,8 @@ def install(pkg, origpkg, step, depmap, hostdep, update_check):
     binpkg_deps = []
     host_missing_deps = []
     missing_deps = []
+    # target build dependencies only; missing_deps also gets runtime ones
+    binpkg_missing = []
 
     log = logger.get()
 
@@ -423,6 +428,7 @@ def install(pkg, origpkg, step, depmap, hostdep, update_check):
             pkg.error(f"[target] build loop detected: {pkgn} <-> {origpkg}")
         # build from source
         missing_deps.append(fulln)
+        binpkg_missing.append(fulln)
         binpkg_deps.append(f"{pkgn}={sver}")
 
     for origin, dep in irdeps:
@@ -484,6 +490,17 @@ def install(pkg, origpkg, step, depmap, hostdep, update_check):
                 )
         # treat the same as any missing target dependency, but without install
         missing_deps.append(fulln)
+
+    # a build dependency missing from the remote repositories would be built
+    # for the target layout, which the build root cannot use
+    if not chroot.local_deps() and (host_missing_deps or binpkg_missing):
+        pkg.error(
+            "build dependencies not in the remote repositories: "
+            + ", ".join(sorted(set(host_missing_deps + binpkg_missing))),
+            hint="with CBUILD_TARGET_PREFIX=/ the build root keeps the "
+            "Chimera layout and takes its packages from the remote "
+            "repositories only",
+        )
 
     from cbuild.core import build
 
