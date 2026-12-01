@@ -1,3 +1,5 @@
+from cbuild.util import layout as _layout
+
 pkgname = "zlib-ng-compat"
 pkgver = "2.3.3"
 # compat version
@@ -5,7 +7,7 @@ _cver = "1.3.1"
 pkgrel = 0
 build_style = "configure"
 configure_args = [
-    "--prefix=/usr",
+    f"--prefix={_layout.prefix()}",
     "--shared",
     "--zlib-compat",
 ]
