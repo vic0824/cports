@@ -1,4 +1,11 @@
+import re
+
 from cbuild.core import layout
+
+# paths that do not exist in the prefix-less layout (docs/hier.md of Nonux)
+_forbidden = re.compile(
+    r"(?<![\w.-])/(usr|sbin|libexec|lib32|lib64|opt|var/run|var/lock|var/tmp)\b"
+)
 
 
 def invoke(pkg):
@@ -63,9 +70,9 @@ def invoke(pkg):
         if len(sr.strip()) == 0:
             pkg.error(f"empty script provided for '{h}'")
 
-        if layout.merged() and "/usr" in sr:
+        if layout.merged() and (m := _forbidden.search(sr)):
             pkg.error(
-                f"script '{h}' names /usr paths",
+                f"script '{h}' names '{m.group(0)}', not in the layout",
                 hint=f"add scripts-nonux/{pkg.pkgname}.{h} without them",
             )
 

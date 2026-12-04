@@ -2,6 +2,8 @@
 
 # Nonux version of ../sd-tools.trigger: the same steps, with the paths of
 # the prefix-less layout (the fragments are in /etc, programs in /bin).
+# With a single location for fragments, --replace masks the resolv.conf
+# fragment of /etc/tmpfiles.d, which is where packages put it.
 
 set -e
 

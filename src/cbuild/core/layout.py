@@ -11,6 +11,7 @@ tools inside the build root must not go through this module.
 
 import os
 import pathlib
+import posixpath
 
 _prefix = os.environ.get("CBUILD_TARGET_PREFIX", "/usr").rstrip("/")
 
@@ -130,7 +131,7 @@ def _abs(p):
     p = p.removeprefix("+")
     if not p.startswith("/"):
         return pre + p
-    r = _rel(p[1:])
+    r = _rel(posixpath.normpath(p)[1:])
     return pre + ("/" if r == "." else f"/{r}")
 
 

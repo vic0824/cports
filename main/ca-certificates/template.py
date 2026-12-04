@@ -40,7 +40,10 @@ def _nonux_relocate(self):
         self.install_dir(dest)
         for f in (raw / sub).iterdir():
             self.mv(f, self.destdir / dest)
-    self.rm(raw, recursive=True)
+        (raw / sub).rmdir()
+    # usr/local only holds empty directories; anything else is unexpected
+    self.rm(raw / "local", recursive=True, force=True)
+    raw.rmdir()
 
 
 def _nonux_text(self, src):
