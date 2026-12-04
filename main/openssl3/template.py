@@ -1,12 +1,15 @@
+from cbuild.util import layout as _layout
+
 pkgname = "openssl3"
 pkgver = "3.6.5"
 pkgrel = 0
 build_style = "configure"
 configure_script = "Configure"
 configure_args = [
-    "--prefix=/usr",
+    f"--prefix={_layout.prefix()}",
     "--openssldir=/etc/ssl",
-    "--libdir=lib",
+    # absolute without /usr, or OpenSSL builds in "//lib/engines-3"
+    f"--libdir={'/lib' if _layout.merged() else 'lib'}",
     "enable-ktls",
     "shared",
     "-Wa,--noexecstack",

@@ -45,7 +45,7 @@ def install(self):
 
     self.install_file("libbz2.a", "usr/lib")
     self.install_file("bzlib.h", "usr/include")
-    self.install_file(self.files_path / "bzip2.pc", "usr/lib/pkgconfig")
+    self.install_file(_pc_file(self), "usr/lib/pkgconfig")
 
     self.install_man("bzip2.1")
     self.install_link("usr/share/man/man1/bunzip2.1", "bzip2.1")
@@ -53,6 +53,19 @@ def install(self):
     self.install_link("usr/share/man/man1/bzip2recover.1", "bzip2.1")
 
     self.install_license("LICENSE")
+
+
+def _pc_file(self):
+    from cbuild.util import layout
+
+    pc = self.files_path / "bzip2.pc"
+    if not layout.merged():
+        return pc
+    # the prefix-less layout: prefix=/ (a hook then drops the "//")
+    out = self.cwd / "nonux" / pc.name
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(pc.read_text().replace("=/usr\n", "=/\n"))
+    return out
 
 
 @split("devel")
