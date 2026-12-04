@@ -1,3 +1,6 @@
+from cbuild.core import layout
+
+
 def invoke(pkg):
     # available scripts
     _avail = [
@@ -16,6 +19,12 @@ def invoke(pkg):
     for h in _avail:
         scp = scdir / f"{pkg.pkgname}.{h}"
         up = pkg.rparent.template_path / f"{pkg.pkgname}.{h}"
+        # scripts that name /usr paths have a counterpart for the
+        # prefix-less layout, kept apart like patches-nonux
+        if layout.merged():
+            nup = pkg.rparent.template_path / "scripts-nonux" / up.name
+            if nup.is_file():
+                up = nup
 
         # scripts can be generated or can be files
         # sr = pkg.scripts.get(h, None)
@@ -53,6 +62,12 @@ def invoke(pkg):
 
         if len(sr.strip()) == 0:
             pkg.error(f"empty script provided for '{h}'")
+
+        if layout.merged() and "/usr" in sr:
+            pkg.error(
+                f"script '{h}' names /usr paths",
+                hint=f"add scripts-nonux/{pkg.pkgname}.{h} without them",
+            )
 
         if h == "trigger" and len(pkg.triggers) == 0:
             pkg.error("trigger script provided but no paths to trigger on")
