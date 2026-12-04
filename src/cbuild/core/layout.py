@@ -49,6 +49,7 @@ ETC_DIRS = (
     "modprobe.d",
     "modules-load.d",
     "profile.d",
+    "shells.d",
     "sysctl.d",
     "sysusers.d",
     "tmpfiles.d",
