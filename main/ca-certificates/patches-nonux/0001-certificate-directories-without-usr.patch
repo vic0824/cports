@@ -1,0 +1,44 @@
+ca-certificates: certificate directories without /usr.
+
+Why: update-ca-certificates reads the packaged certificates from
+/usr/share/ca-certificates and the administrator's from
+/usr/local/share/ca-certificates, and runs /usr/bin/run-parts. Nonux has no
+/usr and no /usr/local (docs/hier.md).
+
+What changes: the packaged certificates are read from
+/share/ca-certificates; the administrator's from /etc/ca-certificates/local,
+next to /etc/ca-certificates/update.d, since what the administrator adds is
+configuration; run-parts is run only as /bin/run-parts, which the code
+already tried second.
+
+Written against the source on the GitHub mirror of ca-certificates (2020;
+the 20261020 tarball cannot be fetched in the cloud) and to be checked when
+the package is built on Vic's laptop.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory), after
+the Chimera patches.
+
+Upstream: no, it is the Nonux layout.
+
+diff --git a/update-ca.c b/update-ca.c
+--- a/update-ca.c
++++ b/update-ca.c
+@@ -14,8 +14,8 @@
+ 
+ #define ARRAY_SIZE(x) (sizeof(x) / sizeof((x)[0]))
+ 
+-#define CERTSDIR "/usr/share/ca-certificates/"
+-#define LOCALCERTSDIR "/usr/local/share/ca-certificates/"
++#define CERTSDIR "/share/ca-certificates/"
++#define LOCALCERTSDIR "/etc/ca-certificates/local/"
+ #define ETCCERTSDIR "/etc/ssl/certs/"
+ #define RUNPARTSDIR "/etc/ca-certificates/update.d/"
+ #define CERTBUNDLE "ca-certificates.crt"
+@@ -332,7 +332,6 @@ int main(int a, char **v)
+ 
+ 	/* Execute run-parts */
+ 	static char *const run_parts_args[] = { "run-parts", RUNPARTSDIR, 0 };
+-	execve("/usr/bin/run-parts", run_parts_args, NULL);
+ 	execve("/bin/run-parts", run_parts_args, NULL);
+ 	perror("run-parts");
+ 
