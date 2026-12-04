@@ -302,6 +302,25 @@ def _is_available(pkgn, pkgop, pkgv, pkg, vers, crepos, sysp, arch):
     return None, None, None
 
 
+def _remote_version(pkgn, vers, kind):
+    """The remote version of a build dependency whose template differs.
+
+    With the prefix-less target layout the build root is plain Chimera and
+    never builds its own dependencies (see chroot.local_deps), so when the
+    remote repositories carry another version of a build dependency than
+    its template in this tree, that version is installed instead. Returns
+    None with the Chimera layout, where cbuild builds the template version.
+    """
+    if chroot.local_deps() or not vers.get(pkgn):
+        return None
+    aver = vers[pkgn][-1]
+    logger.get().out_plain(
+        f"  \f[bold,orange][{kind}] {pkgn}: using the remote version "
+        f"({aver}), the template differs\f[]"
+    )
+    return aver
+
+
 def install(pkg, origpkg, step, depmap, hostdep, update_check):
     style = ""
     if pkg.build_style:
@@ -379,6 +398,9 @@ def install(pkg, origpkg, step, depmap, hostdep, update_check):
             log.out_plain(f"  [host] {pkgn}: unresolved build dependency")
             pkg.error(f"host dependency '{pkgn}' does not exist")
         # not found
+        if avail is False and (rver := _remote_version(pkgn, hvers, "host")):
+            host_binpkg_deps.append(f"{pkgn}={rver}")
+            continue
         if avail is False:
             log.out_plain(
                 f"  \f[bold,orange][host] {pkgn}: available version(s) not matching template\f[]"
@@ -413,6 +435,9 @@ def install(pkg, origpkg, step, depmap, hostdep, update_check):
             log.out_plain(f"  [target] {pkgn}: unresolved build dependency")
             pkg.error(f"target dependency '{pkgn}' does not exist")
         # not found
+        if avail is False and (rver := _remote_version(pkgn, tvers, "target")):
+            binpkg_deps.append(f"{pkgn}={rver}")
+            continue
         if avail is False:
             log.out_plain(
                 f"  \f[bold,orange][target] {pkgn}: available version(s) not matching template\f[]"
