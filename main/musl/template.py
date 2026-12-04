@@ -151,6 +151,14 @@ def post_install(self):
     # no need for the symlink anymore
     if not layout.merged():
         self.uninstall("lib")
+    # cbuild compiles other packages against a copy of this header
+    elif (self.destdir / "usr/include/paths.h").read_bytes() != (
+        layout.include_dir() / "paths.h"
+    ).read_bytes():
+        self.error(
+            "include/paths.h differs from the copy in cbuild",
+            hint="update src/cbuild/misc/nonux-include/paths.h",
+        )
 
     # install variants
     if _variant_mng:

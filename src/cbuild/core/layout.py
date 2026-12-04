@@ -33,6 +33,13 @@ def path(sub=""):
     return f"{_prefix}/{sub}" if sub else prefix()
 
 
+def include_dir():
+    """Headers put ahead of the build root's ones (see 003_nonux_include)."""
+    from cbuild.core import paths
+
+    return paths.cbuild() / "misc/nonux-include"
+
+
 # Directories of package-provided defaults that would otherwise sit in
 # /usr/lib with overrides in /etc. With no /usr there is a single location
 # for each of them, in /etc, so there is no default/override cascade.
