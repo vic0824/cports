@@ -1,0 +1,39 @@
+sd-tools: /tmp instead of /var/tmp.
+
+Why: /var/tmp is forbidden in Nonux (decision H-1 in docs/hier.md): /tmp is
+the only temporary directory. sd-tmpfiles uses /var/tmp for the %V
+specifier and as the default of var_tmp_dir().
+
+What changes: both use /tmp. $TMPDIR still overrides it as before.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory), after
+the Chimera patches.
+
+Upstream: no, it is the Nonux layout.
+
+diff --git a/src/shared/fs-util.c b/src/shared/fs-util.c
+index 5b3663a..92babeb 100644
+--- a/src/shared/fs-util.c
++++ b/src/shared/fs-util.c
+@@ -255,7 +255,7 @@ int var_tmp_dir(const char **ret) {
+          * returned preferably however. Note that both this function and tmp_dir() below are affected by $TMPDIR,
+          * making it a variable that overrides all temporary file storage locations. */
+ 
+-        return tmp_dir_internal("/var/tmp", ret);
++        return tmp_dir_internal("/tmp", ret);
+ }
+ 
+ int tmp_dir(const char **ret) {
+diff --git a/src/shared/specifier.c b/src/shared/specifier.c
+index d90394e..f1cf830 100644
+--- a/src/shared/specifier.c
++++ b/src/shared/specifier.c
+@@ -849,7 +849,7 @@ int specifier_var_tmp_dir(char specifier, const void *data, const char *root, co
+         assert(ret);
+ 
+         if (root)
+-                p = "/var/tmp";
++                p = "/tmp";
+         else {
+                 r = var_tmp_dir(&p);
+                 if (r < 0)
