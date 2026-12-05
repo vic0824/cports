@@ -8,7 +8,9 @@ pkgver = "6.18.62"
 pkgrel = 0
 archs = ["x86_64"]
 build_style = "linux_kernel"
-configure_args = ["FLAVOR=nonux", f"RELEASE={pkgrel}"]
+# SPLIT_DBG=0: no debug package; modules are stripped and System.map and
+# the unstripped vmlinux are not installed
+configure_args = ["FLAVOR=nonux", f"RELEASE={pkgrel}", "SPLIT_DBG=0"]
 make_dir = "build"
 make_install_env = {"ZSTD_CLEVEL": "9"}
 hostmakedepends = ["base-kernel-devel"]
