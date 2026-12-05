@@ -1,0 +1,25 @@
+chimerautils: sort keeps its temporary files in /tmp.
+
+Why: sort writes temporary files to $TMPDIR, or else to /var/tmp, which is
+forbidden in Nonux (decision H-1 in docs/hier.md): /tmp is the only
+temporary directory. Without TMPDIR, sorting more than fits in memory
+would fail.
+
+What changes: the default is /tmp. TMPDIR and -T still override it.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
+
+Upstream: no, it is the Nonux layout.
+
+diff --git a/src.freebsd/coreutils/sort/file.c b/src.freebsd/coreutils/sort/file.c
+--- a/src.freebsd/coreutils/sort/file.c
++++ b/src.freebsd/coreutils/sort/file.c
+@@ -56,7 +56,7 @@ unsigned long long available_free_memory = 1000000;
+ 
+ bool use_mmap;
+ 
+-const char *tmpdir = "/var/tmp";
++const char *tmpdir = "/tmp";
+ const char *compress_program;
+ 
+ size_t max_open_files = 16;
