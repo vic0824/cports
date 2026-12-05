@@ -1,19 +1,19 @@
-Percorsi di sistema senza /usr, /sbin, /var/run e /var/tmp.
+System paths without /usr, /sbin, /var/run and /var/tmp.
 
-Perché serve: con il layout di Nonux (prefisso /, docs/hier.md) i percorsi
-scritti nel codice di musl puntano a cartelle che non esistono. Il più
-importante è il percorso di ricerca predefinito del loader dinamico
-(ldso/dynlink.c), che oltre a /lib prova /usr/local/lib e /usr/lib. Gli altri
-sono il PATH predefinito di execvp e di confstr(_CS_PATH), i fusi orari, i
-locale di musl-locales (percorso introdotto da default-locpath.patch di
-Chimera), il socket di nscd e le macro di <paths.h>.
+Why it is needed: with the Nonux layout (prefix /, docs/hier.md) the paths
+written in musl's code point to directories that do not exist. The most
+important is the dynamic loader's default search path (ldso/dynlink.c),
+which besides /lib tries /usr/local/lib and /usr/lib. The others are the
+default PATH of execvp and confstr(_CS_PATH), the time zones, the locales of
+musl-locales (path introduced by Chimera's default-locpath.patch), the nscd
+socket and the macros in <paths.h>.
 
-Si applica solo con CBUILD_TARGET_PREFIX=/ (cartella patches-nonux), dopo le
-patch di Chimera.
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory), after
+Chimera's patches.
 
-Upstream: non proponibile, né a musl né a Chimera, perché adatta musl a un
-layout che non segue l'FHS. Verificata su musl 1.2.4 con default-locpath.patch;
-da riverificare sulla 1.2.6 alla prima build.
+Upstream: not proposable, to musl or to Chimera, because it adapts musl to a
+layout that does not follow the FHS. Checked on musl 1.2.4 with
+default-locpath.patch; to be re-checked on 1.2.6 at the first build.
 
 diff --git a/include/paths.h b/include/paths.h
 index 67de6b3..8f8ca54 100644
