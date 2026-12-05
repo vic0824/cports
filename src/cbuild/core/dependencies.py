@@ -1,3 +1,5 @@
+import functools
+
 from cbuild.core import logger, template, paths, chroot
 from cbuild.apk import util as autil, cli as apki
 from cbuild.util import flock
@@ -302,6 +304,35 @@ def _is_available(pkgn, pkgop, pkgv, pkg, vers, crepos, sysp, arch):
     return None, None, None
 
 
+def _remote_version(pkgn, vers, avail, kind):
+    """The remote version of a build dependency whose template differs.
+
+    With the prefix-less target layout the build root is plain Chimera and
+    never builds its own dependencies (see chroot.local_deps), so when the
+    remote repositories carry another version of a build dependency than
+    its template in this tree, that version is installed instead: the one
+    of the highest-priority repository (avail), or else the newest one.
+    Returns None with the Chimera layout, where cbuild builds the template
+    version.
+    """
+    if chroot.local_deps() or not vers.get(pkgn):
+        return None
+    if isinstance(avail, str):
+        aver = avail
+    else:
+        aver = max(
+            vers[pkgn],
+            key=functools.cmp_to_key(
+                lambda a, b: autil.version_compare(a, b, False)
+            ),
+        )
+    logger.get().out_plain(
+        f"  \f[bold,orange][{kind}] {pkgn}: using the remote version "
+        f"({aver}), the template differs\f[]"
+    )
+    return aver
+
+
 def install(pkg, origpkg, step, depmap, hostdep, update_check):
     style = ""
     if pkg.build_style:
@@ -379,6 +410,11 @@ def install(pkg, origpkg, step, depmap, hostdep, update_check):
             log.out_plain(f"  [host] {pkgn}: unresolved build dependency")
             pkg.error(f"host dependency '{pkgn}' does not exist")
         # not found
+        if avail is not None and (
+            rver := _remote_version(pkgn, hvers, avail, "host")
+        ):
+            host_binpkg_deps.append(f"{pkgn}={rver}")
+            continue
         if avail is False:
             log.out_plain(
                 f"  \f[bold,orange][host] {pkgn}: available version(s) not matching template\f[]"
@@ -413,6 +449,11 @@ def install(pkg, origpkg, step, depmap, hostdep, update_check):
             log.out_plain(f"  [target] {pkgn}: unresolved build dependency")
             pkg.error(f"target dependency '{pkgn}' does not exist")
         # not found
+        if avail is not None and (
+            rver := _remote_version(pkgn, tvers, avail, "target")
+        ):
+            binpkg_deps.append(f"{pkgn}={rver}")
+            continue
         if avail is False:
             log.out_plain(
                 f"  \f[bold,orange][target] {pkgn}: available version(s) not matching template\f[]"

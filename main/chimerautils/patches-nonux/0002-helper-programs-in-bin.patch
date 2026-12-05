@@ -1,0 +1,100 @@
+chimerautils: helper programs are run from /bin.
+
+Why: some tools run others by absolute path under /usr/bin, which does not
+exist in Nonux: diff -l runs /usr/bin/pr, diff3 and sdiff run
+/usr/bin/diff, zgrep runs /usr/bin/zcat and the other cat tools, and the
+programs that gzexe writes run /usr/bin/gzip, tail, mktemp and basename.
+In Nonux they would fail.
+
+What changes: the same programs, from /bin.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
+
+Upstream: no as is; the paths could come from a build option.
+
+diff --git a/src.freebsd/diffutils/diff/pr.c b/src.freebsd/diffutils/diff/pr.c
+--- a/src.freebsd/diffutils/diff/pr.c
++++ b/src.freebsd/diffutils/diff/pr.c
+@@ -44,7 +44,7 @@
+ #include "diff.h"
+ #include "xmalloc.h"
+ 
+-#define _PATH_PR "/usr/bin/pr"
++#define _PATH_PR "/bin/pr"
+ 
+ static int sigpipe[2] = {-1, -1};
+ static struct pollfd poll_fd;
+diff --git a/src.freebsd/diffutils/diff3/diff3.c b/src.freebsd/diffutils/diff3/diff3.c
+--- a/src.freebsd/diffutils/diff3/diff3.c
++++ b/src.freebsd/diffutils/diff3/diff3.c
+@@ -172,7 +172,7 @@ enum {
+ 	VERSION_OPT
+ };
+ 
+-#define DIFF_PATH "/usr/bin/diff"
++#define DIFF_PATH "/bin/diff"
+ 
+ #define OPTIONS "3aAeEiL:mTxX"
+ static struct option longopts[] = {
+diff --git a/src.freebsd/diffutils/sdiff/sdiff.c b/src.freebsd/diffutils/sdiff/sdiff.c
+--- a/src.freebsd/diffutils/sdiff/sdiff.c
++++ b/src.freebsd/diffutils/sdiff/sdiff.c
+@@ -27,7 +27,7 @@
+ 
+ #include "extern.h"
+ 
+-static char diff_path[] = "/usr/bin/diff";
++static char diff_path[] = "/bin/diff";
+ 
+ #define WIDTH 126
+ /*
+diff --git a/src.freebsd/grep/zgrep.sh b/src.freebsd/grep/zgrep.sh
+--- a/src.freebsd/grep/zgrep.sh
++++ b/src.freebsd/grep/zgrep.sh
+@@ -47,20 +47,20 @@ esac
+ catargs="-f"
+ case ${prg} in
+ zstd*)
+-	cattool="/usr/bin/zstdcat"
++	cattool="/bin/zstdcat"
+ 	catargs="-fq"
+ 	;;
+ bz*)
+-	cattool="/usr/bin/bzcat"
++	cattool="/bin/bzcat"
+ 	;;
+ z*)
+-	cattool="/usr/bin/zcat"
++	cattool="/bin/zcat"
+ 	;;
+ xz*)
+-	cattool="/usr/bin/xzcat"
++	cattool="/bin/xzcat"
+ 	;;
+ lz*)
+-	cattool="/usr/bin/lzcat"
++	cattool="/bin/lzcat"
+ 	;;
+ *)
+ 	echo "Invalid command: ${prg}" >&2
+diff --git a/src.freebsd/gzip/gzexe b/src.freebsd/gzip/gzexe
+--- a/src.freebsd/gzip/gzexe
++++ b/src.freebsd/gzip/gzexe
+@@ -34,13 +34,13 @@ header () {
+ 		lines=$lines
+ 	EOF
+ 	cat <<- 'EOF'
+-		prog=`/usr/bin/basename "$0"`
+-		tmp=`/usr/bin/mktemp -d /tmp/gzexeXXXXXXXXXX` || {
++		prog=`/bin/basename "$0"`
++		tmp=`/bin/mktemp -d /tmp/gzexeXXXXXXXXXX` || {
+ 			/bin/echo "$prog: cannot create tmp dir"; exit 1
+ 		}
+ 		trap '/bin/rm -rf "$tmp"' 0
+-		if /usr/bin/tail +$lines "$0" |
+-		    /usr/bin/gzip -dc > "$tmp/$prog" 2> /dev/null; then
++		if /bin/tail +$lines "$0" |
++		    /bin/gzip -dc > "$tmp/$prog" 2> /dev/null; then
+ 			/bin/chmod u+x "$tmp/$prog"
+ 			"$tmp/$prog" ${1+"$@"}
+ 			ret=$?

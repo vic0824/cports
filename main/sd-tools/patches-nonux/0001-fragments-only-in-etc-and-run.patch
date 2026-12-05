@@ -1,0 +1,122 @@
+sd-tools: configuration fragments only in /etc and /run.
+
+Why: sd-tmpfiles and sd-sysusers read their fragments from /etc, /run,
+/usr/local/lib and /usr/lib, with /etc overriding /usr/lib. Nonux has no
+/usr, and package defaults live in a single place, /etc/tmpfiles.d and
+/etc/sysusers.d (H-3 in docs/hier.md, decision D-18): there is no
+default/override cascade. /run stays, for fragments generated at boot.
+
+What changes: CONF_PATHS_USR lists only /etc and /run. The sysusers test
+puts its lower-priority fragments in /run/sysusers.d instead of
+/usr/lib/sysusers.d, which keeps the meaning of each case.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory), after
+the Chimera patches.
+
+Upstream: no, it is the Nonux layout.
+
+diff --git a/src/shared/constants.h b/src/shared/constants.h
+index cb0830d..16eddca 100644
+--- a/src/shared/constants.h
++++ b/src/shared/constants.h
+@@ -3,9 +3,7 @@
+ 
+ #define CONF_PATHS_USR(n)                       \
+         "/etc/" n,                              \
+-        "/run/" n,                              \
+-        "/usr/local/lib/" n,                    \
+-        "/usr/lib/" n
++        "/run/" n
+ 
+ #define CONF_PATHS_STRV(n)                      \
+         STRV_MAKE(CONF_PATHS_USR(n))
+diff --git a/test/test-sysusers.sh b/test/test-sysusers.sh
+index 2a85e31..ff165d3 100755
+--- a/test/test-sysusers.sh
++++ b/test/test-sysusers.sh
+@@ -18,7 +18,7 @@ trap "rm -rf '$TESTDIR'" EXIT INT QUIT PIPE
+ 
+ prepare_testdir() {
+     mkdir -p "$TESTDIR/etc/sysusers.d/"
+-    mkdir -p "$TESTDIR/usr/lib/sysusers.d/"
++    mkdir -p "$TESTDIR/run/sysusers.d/"
+     rm -f "$TESTDIR"/etc/*passwd
+     rm -f "$TESTDIR"/etc/*group
+     rm -f "$TESTDIR"/etc/*shadow
+@@ -55,13 +55,13 @@ compare() {
+     rm -f "$TMPF"
+ }
+ 
+-rm -f "$TESTDIR"/etc/sysusers.d/* "$TESTDIR"/usr/lib/sysusers.d/*
++rm -f "$TESTDIR"/etc/sysusers.d/* "$TESTDIR"/run/sysusers.d/*
+ 
+ # happy tests
+ for f in $(find "$SOURCE"/test-*.input | sort -V); do
+     echo "*** Running $f"
+     prepare_testdir "${f%.input}"
+-    cp "$f" "$TESTDIR/usr/lib/sysusers.d/test.conf"
++    cp "$f" "$TESTDIR/run/sysusers.d/test.conf"
+     $SYSUSERS --root="$TESTDIR"
+ 
+     compare "${f%.*}" ""
+@@ -83,7 +83,7 @@ for f in $(find "$SOURCE"/test-*.input | sort -V); do
+     # this overrides test.conf which is masked on disk
+     $SYSUSERS --root="$TESTDIR" --replace=/etc/sysusers.d/test.conf - <"$f"
+     # this should be ignored
+-    $SYSUSERS --root="$TESTDIR" --replace=/usr/lib/sysusers.d/test.conf - <"$SOURCE/test-1.input"
++    $SYSUSERS --root="$TESTDIR" --replace=/run/sysusers.d/test.conf - <"$SOURCE/test-1.input"
+ 
+     compare "${f%.*}" "on stdin with --replace"
+ done
+@@ -120,7 +120,7 @@ $SYSUSERS --root="$TESTDIR" --inline \
+ 
+ compare "$SOURCE/inline" "(--inline)"
+ 
+-rm -f "$TESTDIR"/etc/sysusers.d/* "$TESTDIR"/usr/lib/sysusers.d/*
++rm -f "$TESTDIR"/etc/sysusers.d/* "$TESTDIR"/run/sysusers.d/*
+ 
+ cat >"$TESTDIR/etc/login.defs" <<EOF
+ SYS_UID_MIN abcd
+@@ -144,7 +144,7 @@ EOF
+ for f in $(find "$SOURCE"/test-*.input | sort -V); do
+     echo "*** Running $f (with login.defs)"
+     prepare_testdir "${f%.input}"
+-    cp "$f" "$TESTDIR/usr/lib/sysusers.d/test.conf"
++    cp "$f" "$TESTDIR/run/sysusers.d/test.conf"
+     $SYSUSERS --root="$TESTDIR"
+ 
+     # shellcheck disable=SC2050
+@@ -152,7 +152,7 @@ for f in $(find "$SOURCE"/test-*.input | sort -V); do
+     compare "${f%.*}" "(with login.defs)" "$bound"
+ done
+ 
+-rm -f "$TESTDIR"/etc/sysusers.d/* "$TESTDIR"/usr/lib/sysusers.d/*
++rm -f "$TESTDIR"/etc/sysusers.d/* "$TESTDIR"/run/sysusers.d/*
+ 
+ mv "$TESTDIR/etc/login.defs" "$TESTDIR/etc/login.defs.moved"
+ ln -s ../../../../../etc/login.defs.moved "$TESTDIR/etc/login.defs"
+@@ -160,7 +160,7 @@ ln -s ../../../../../etc/login.defs.moved "$TESTDIR/etc/login.defs"
+ for f in $(find "$SOURCE"/test-*.input | sort -V); do
+     echo "*** Running $f (with login.defs symlinked)"
+     prepare_testdir "${f%.input}"
+-    cp "$f" "$TESTDIR/usr/lib/sysusers.d/test.conf"
++    cp "$f" "$TESTDIR/run/sysusers.d/test.conf"
+     $SYSUSERS --root="$TESTDIR"
+ 
+     # shellcheck disable=SC2050
+@@ -168,13 +168,13 @@ for f in $(find "$SOURCE"/test-*.input | sort -V); do
+     compare "${f%.*}" "(with login.defs symlinked)" "$bound"
+ done
+ 
+-rm -f "$TESTDIR"/etc/sysusers.d/* "$TESTDIR"/usr/lib/sysusers.d/*
++rm -f "$TESTDIR"/etc/sysusers.d/* "$TESTDIR"/run/sysusers.d/*
+ 
+ # tests for error conditions
+ for f in $(find "$SOURCE"/unhappy-*.input | sort -V); do
+     echo "*** Running test $f"
+     prepare_testdir "${f%.input}"
+-    cp "$f" "$TESTDIR/usr/lib/sysusers.d/test.conf"
++    cp "$f" "$TESTDIR/run/sysusers.d/test.conf"
+     $SYSUSERS --root="$TESTDIR" 2>&1 | tail -n1 | sed -r 's/^[^:]+:[^:]+://' >"$TESTDIR/err"
+     if ! diff -u "$TESTDIR/err"  "${f%.*}.expected-err"; then
+         echo "**** Unexpected error output for $f"

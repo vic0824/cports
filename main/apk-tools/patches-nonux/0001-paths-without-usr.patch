@@ -1,0 +1,42 @@
+apk-tools: built-in paths without /usr.
+
+Why: two paths in src/context.c point into /usr, which does not exist in
+Nonux:
+- the PATH that package scripts and triggers run with,
+  /usr/sbin:/usr/bin:/sbin:/bin, of which only /bin exists;
+- /usr/sbin/uvol, the volume manager helper (OpenWrt) apk looks for when it
+  manages the running system.
+
+What changes: scripts run with PATH=/bin, and uvol is looked for in
+/bin/uvol. --preserve-env still passes the caller's PATH instead.
+
+Written against apk-tools 3.0.8 (the newest tag on the GitHub mirror; the
+3.0.11 tarball cannot be fetched in the cloud) and to be checked when 3.0.11
+is built on Vic's laptop.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory), after
+the Chimera patches.
+
+Upstream: the PATH could be proposed as a build option; as is, no.
+
+diff --git a/src/context.c b/src/context.c
+--- a/src/context.c
++++ b/src/context.c
+@@ -77,7 +77,7 @@ int apk_ctx_prepare(struct apk_ctx *ac)
+ 		ac->flags |= APK_NO_CHROOT;
+ 
+ 		// Check uvol availability
+-		if (!ac->uvol) ac->uvol = "/usr/sbin/uvol";
++		if (!ac->uvol) ac->uvol = "/bin/uvol";
+ 	} else {
+ 		ac->root_set = 1;
+ 		if (!ac->uvol) ac->uvol = ERR_PTR(-APKE_UVOL_ROOT);
+@@ -131,7 +131,7 @@ int apk_ctx_prepare(struct apk_ctx *ac)
+ 			if (strncmp(environ[i], "APK_", 4) != 0)
+ 				apk_string_array_add(&ac->script_environment, environ[i]);
+ 	} else {
+-		apk_string_array_add(&ac->script_environment, "PATH=/usr/sbin:/usr/bin:/sbin:/bin");
++		apk_string_array_add(&ac->script_environment, "PATH=/bin");
+ 	}
+ 
+ 	return 0;

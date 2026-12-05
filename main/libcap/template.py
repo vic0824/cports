@@ -1,15 +1,25 @@
+from cbuild.util import layout as _layout
+
 pkgname = "libcap"
 pkgver = "2.78"
 pkgrel = 0
 build_style = "makefile"
-make_build_args = ["GOLANG=no"]
-make_install_args = [
-    "PKGCONFIGDIR=/usr/lib/pkgconfig",
-    "SBINDIR=/usr/bin",
-    "LIBDIR=/usr/lib",
-    "exec_prefix=/usr",
-    "RAISE_SETFCAP=no",
+# the build writes these into libcap.pc, the install uses them as paths
+_dirs = [
+    f"PKGCONFIGDIR={_layout.path('lib/pkgconfig')}",
+    f"SBINDIR={_layout.path('bin')}",
+    f"LIBDIR={_layout.path('lib')}",
 ]
+if _layout.merged():
+    # with prefix set, Make.Rules derives the header directory from
+    # exec_prefix: empty, it gives /include (and no "//" in libcap.pc)
+    _dirs += ["prefix=/", "exec_prefix="]
+else:
+    _dirs += ["exec_prefix=/usr"]
+make_build_args = ["GOLANG=no"]
+make_install_args = [*_dirs, "RAISE_SETFCAP=no"]
+if _layout.merged():
+    make_build_args += _dirs
 make_check_target = "test"
 make_use_env = True
 hostmakedepends = ["pkgconf", "perl"]

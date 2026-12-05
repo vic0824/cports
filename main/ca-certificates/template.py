@@ -1,3 +1,5 @@
+from cbuild.util import layout as _layout
+
 pkgname = "ca-certificates"
 pkgver = "20261020"
 pkgrel = 0
@@ -28,7 +30,39 @@ def pre_install(self):
     self.install_link("usr/sbin", "bin")
 
 
+def _nonux_relocate(self):
+    # the Makefile installs to fixed /usr paths, which the destdir does not
+    # translate: move them to the prefix-less layout
+    raw = self.destdir.parent / self.pkgname / "usr"
+    for sub, dest in [("bin", "bin"), ("sbin", "bin"), ("share", "share")]:
+        if not (raw / sub).is_dir():
+            continue
+        self.install_dir(dest)
+        for f in (raw / sub).iterdir():
+            self.mv(f, self.destdir / dest)
+        (raw / sub).rmdir()
+    # usr/local only holds empty directories; anything else is unexpected
+    self.rm(raw / "local", recursive=True, force=True)
+    raw.rmdir()
+
+
+def _nonux_text(self, src):
+    # the same file with the paths of the prefix-less layout
+    out = self.cwd / "nonux" / src.name
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(src.read_text().replace("/usr/", "/"))
+    out.chmod(src.stat().st_mode)
+    return out
+
+
 def post_install(self):
+    files = {
+        f: self.files_path / f for f in ("c_rehash.update", "tmpfiles.conf")
+    }
+    if _layout.merged():
+        _nonux_relocate(self)
+        files = {f: _nonux_text(self, p) for f, p in files.items()}
+
     cpath = self.destdir / "usr/share/ca-certificates"
     # static ca-certificates.conf
     with open(cpath / "ca-certificates.conf", "w") as ofile:
@@ -37,10 +71,11 @@ def post_install(self):
             ofile.write("\n")
 
     self.install_file(
-        self.files_path / "c_rehash.update",
+        files["c_rehash.update"],
         "usr/share/ca-certificates",
         mode=0o755,
     )
-    self.install_tmpfiles(self.files_path / "tmpfiles.conf")
-    self.uninstall("usr/local")
+    self.install_tmpfiles(files["tmpfiles.conf"])
+    if not _layout.merged():
+        self.uninstall("usr/local")
     self.uninstall("usr/sbin")

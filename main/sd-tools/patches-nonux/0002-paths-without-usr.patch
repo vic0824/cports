@@ -1,0 +1,115 @@
+sd-tools: files and programs at their Nonux paths, without /usr.
+
+Why: a few built-in paths point into /usr, which does not exist in Nonux:
+- the os-release fallback /usr/lib/os-release (base-files installs
+  /lib/os-release);
+- the rpm-ostree passwd and group databases in /usr/lib, which no Nonux
+  package provides;
+- /usr/bin/nologin, the shell of system users created by sd-sysusers;
+- /usr/share/factory, the source of the C and L lines with no argument;
+- /usr/local/share and /usr/share, the default XDG data directories of
+  sd-tmpfiles --user.
+
+What changes: these become /lib/os-release, nothing, /bin/nologin,
+/share/factory and /share. The list of nologin shells that sd-sysusers
+recognises in existing entries keeps its /usr paths: it only reads them.
+The sysusers test expects /bin/nologin.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory), after
+the Chimera patches.
+
+Upstream: no, it is the Nonux layout.
+
+diff --git a/src/shared/specifier.c b/src/shared/specifier.c
+index 866bbcc..d90394e 100644
+--- a/src/shared/specifier.c
++++ b/src/shared/specifier.c
+@@ -777,7 +777,7 @@ static int parse_os_release_specifier(const char *root, const char *id, char **r
+         if (rfd < 0)
+                 return -errno;
+ 
+-        FOREACH_STRING(path, "/etc/os-release", "/usr/lib/os-release") {
++        FOREACH_STRING(path, "/etc/os-release", "/lib/os-release") {
+                 r = chaseat(rfd, path, CHASE_AT_RESOLVE_IN_ROOT, &p, &fd);
+                 if (r < 0 && r != -ENOENT)
+                         return r;
+diff --git a/src/sysusers/sysusers.c b/src/sysusers/sysusers.c
+index e4f94b3..df37dfe 100644
+--- a/src/sysusers/sysusers.c
++++ b/src/sysusers/sysusers.c
+@@ -847,7 +847,7 @@ static const char* pick_shell(const Item *i) {
+                 return i->shell;
+         if (i->uid_set && i->uid == 0)
+                 return default_root_shell(arg_root);
+-        return "/usr/bin/nologin";
++        return "/bin/nologin";
+ }
+ 
+ static int fflush_and_check(FILE *f) {
+diff --git a/src/tmpfiles/offline-passwd.c b/src/tmpfiles/offline-passwd.c
+index d0f4d2f..014917d 100644
+--- a/src/tmpfiles/offline-passwd.c
++++ b/src/tmpfiles/offline-passwd.c
+@@ -63,7 +63,7 @@ static int populate_uid_cache(const char *root, Hashmap **ret) {
+         /* The directory list is hardcoded here: /etc is the standard, and rpm-ostree uses /usr/lib. This
+          * could be made configurable, but I don't see the point right now. */
+ 
+-        FOREACH_STRING(fname, "/etc/passwd", "/usr/lib/passwd") {
++        FOREACH_STRING(fname, "/etc/passwd") {
+                 _cleanup_fclose_ FILE *f = NULL;
+ 
+                 r = open_passwd_file(root, fname, &f);
+@@ -101,7 +101,7 @@ static int populate_gid_cache(const char *root, Hashmap **ret) {
+         if (!cache)
+                 return -ENOMEM;
+ 
+-        FOREACH_STRING(fname, "/etc/group", "/usr/lib/group") {
++        FOREACH_STRING(fname, "/etc/group") {
+                 _cleanup_fclose_ FILE *f = NULL;
+ 
+                 r = open_passwd_file(root, fname, &f);
+diff --git a/src/tmpfiles/tmpfiles.c b/src/tmpfiles/tmpfiles.c
+index 502e102..6c87d45 100644
+--- a/src/tmpfiles/tmpfiles.c
++++ b/src/tmpfiles/tmpfiles.c
+@@ -640,8 +640,7 @@ static int xdg_user_dirs(char ***ret_config_dirs, char ***ret_data_dirs) {
+         if (e)
+                 data_dirs = strv_split(e, ":");
+         else
+-                data_dirs = strv_new("/usr/local/share",
+-                                     "/usr/share");
++                data_dirs = strv_new("/share");
+         if (!data_dirs)
+                 return -ENOMEM;
+ 
+@@ -4905,7 +4904,7 @@ ext_done:
+         switch (i.type) {
+         case CREATE_SYMLINK:
+                 if (!i.argument) {
+-                        i.argument = path_join("/usr/share/factory", i.path);
++                        i.argument = path_join("/share/factory", i.path);
+                         if (!i.argument)
+                                 return log_oom();
+                 }
+@@ -4913,7 +4912,7 @@ ext_done:
+ 
+         case COPY_FILES:
+                 if (!i.argument) {
+-                        i.argument = path_join("/usr/share/factory", i.path);
++                        i.argument = path_join("/share/factory", i.path);
+                         if (!i.argument)
+                                 return log_oom();
+                 } else if (!path_is_absolute(i.argument)) {
+diff --git a/test/test-sysusers.sh b/test/test-sysusers.sh
+index ff165d3..8c9bce6 100755
+--- a/test/test-sysusers.sh
++++ b/test/test-sysusers.sh
+@@ -9,7 +9,7 @@ SOURCE=${2}/test-sysusers
+ [ -d "$SOURCE" ] || exit 69
+ 
+ # for now
+-NOLOGIN=/usr/bin/nologin
++NOLOGIN=/bin/nologin
+ system_guid_max=999
+ 
+ TESTDIR=$(mktemp -d)

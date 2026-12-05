@@ -11,6 +11,7 @@ tools inside the build root must not go through this module.
 
 import os
 import pathlib
+import posixpath
 
 _prefix = os.environ.get("CBUILD_TARGET_PREFIX", "/usr").rstrip("/")
 
@@ -33,6 +34,13 @@ def path(sub=""):
     return f"{_prefix}/{sub}" if sub else prefix()
 
 
+def include_dir():
+    """Headers put ahead of the build root's ones (see 003_nonux_include)."""
+    from cbuild.core import paths
+
+    return paths.cbuild() / "misc/nonux-include"
+
+
 # Directories of package-provided defaults that would otherwise sit in
 # /usr/lib with overrides in /etc. With no /usr there is a single location
 # for each of them, in /etc, so there is no default/override cascade.
@@ -42,6 +50,7 @@ ETC_DIRS = (
     "modprobe.d",
     "modules-load.d",
     "profile.d",
+    "shells.d",
     "sysctl.d",
     "sysusers.d",
     "tmpfiles.d",
@@ -116,6 +125,16 @@ PATH_FIELDS = (
 )
 
 
+def _abs(p):
+    # absolute paths, such as trigger paths ("+" marks a recursive trigger)
+    pre = "+" if p.startswith("+") else ""
+    p = p.removeprefix("+")
+    if not p.startswith("/"):
+        return pre + p
+    r = _rel(posixpath.normpath(p)[1:])
+    return pre + ("/" if r == "." else f"/{r}")
+
+
 def translate_fields(pkg):
     """Translate the path fields of a template or subpackage in place."""
     if not merged():
@@ -126,3 +145,6 @@ def translate_fields(pkg):
             setattr(pkg, fl, {rel(k): v for k, v in val.items()})
         else:
             setattr(pkg, fl, [rel(v) for v in val])
+    # trigger paths are absolute; duplicates can appear when /usr/lib/x.d
+    # and /etc/x.d both become /etc/x.d
+    pkg.triggers = list(dict.fromkeys(_abs(t) for t in pkg.triggers))

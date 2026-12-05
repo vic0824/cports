@@ -1,9 +1,11 @@
+from cbuild.util import layout as _layout
+
 pkgname = "chimerautils"
 pkgver = "15.1.2"
 pkgrel = 1
 build_style = "meson"
 configure_args = [
-    "--libexecdir=/usr/lib/chimerautils",
+    f"--libexecdir={_layout.path('lib/chimerautils')}",
     "-Dchimera_realpath=enabled",
 ]
 hostmakedepends = ["flex", "byacc", "meson", "pkgconf"]
@@ -67,21 +69,33 @@ def post_install(self):
     # less
     self.uninstall("usr/bin/zless")
     self.uninstall("usr/share/man/man1/zless.1")
-    # base shell
-    self.install_shell("/usr/bin/sh")
     # tiny tools
     tdest = "usr/lib/chimerautils/tiny"
     self.install_dir(tdest)
     for f in (self.destdir / "usr/bin").glob("*.tiny"):
         self.mv(f, self.destdir / tdest / f.stem)
-    # etc files, handled with tmpfiles
+    # etc files, handled with tmpfiles; moved before anything else goes
+    # to /etc, since without /usr the tmpfiles.d and shells.d are there
     self.install_dir("usr/share/chimerautils")
-    self.install_tmpfiles(self.files_path / "chimerautils.conf")
-    self.install_tmpfiles(
-        self.files_path / "chimerautils-extra.conf", name="chimerautils-extra"
-    )
     for f in (self.destdir / "etc").iterdir():
         self.mv(f, self.destdir / "usr/share/chimerautils")
+    self.install_tmpfiles(_tmpfiles(self, "chimerautils.conf"))
+    self.install_tmpfiles(
+        _tmpfiles(self, "chimerautils-extra.conf"), name="chimerautils-extra"
+    )
+    # base shell
+    self.install_shell(_layout.path("bin/sh"))
+
+
+def _tmpfiles(self, name):
+    src = self.files_path / name
+    if not _layout.merged():
+        return src
+    # the copies of the /etc files are in /share/chimerautils
+    out = self.cwd / "nonux" / name
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(src.read_text().replace(" /usr/share/", " /share/"))
+    return out
 
 
 @split("devel-man")

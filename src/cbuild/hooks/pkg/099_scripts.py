@@ -1,3 +1,13 @@
+import re
+
+from cbuild.core import layout
+
+# paths that do not exist in the prefix-less layout (docs/hier.md of Nonux)
+_forbidden = re.compile(
+    r"(?<![\w.-])/(usr|sbin|libexec|lib32|lib64|opt|var/run|var/lock|var/tmp)\b"
+)
+
+
 def invoke(pkg):
     # available scripts
     _avail = [
@@ -16,6 +26,12 @@ def invoke(pkg):
     for h in _avail:
         scp = scdir / f"{pkg.pkgname}.{h}"
         up = pkg.rparent.template_path / f"{pkg.pkgname}.{h}"
+        # scripts that name /usr paths have a counterpart for the
+        # prefix-less layout, kept apart like patches-nonux
+        if layout.merged():
+            nup = pkg.rparent.template_path / "scripts-nonux" / up.name
+            if nup.is_file():
+                up = nup
 
         # scripts can be generated or can be files
         # sr = pkg.scripts.get(h, None)
@@ -53,6 +69,12 @@ def invoke(pkg):
 
         if len(sr.strip()) == 0:
             pkg.error(f"empty script provided for '{h}'")
+
+        if layout.merged() and (m := _forbidden.search(sr)):
+            pkg.error(
+                f"script '{h}' names '{m.group(0)}', not in the layout",
+                hint=f"add scripts-nonux/{pkg.pkgname}.{h} without them",
+            )
 
         if h == "trigger" and len(pkg.triggers) == 0:
             pkg.error("trigger script provided but no paths to trigger on")
