@@ -1,3 +1,5 @@
+from cbuild.util import layout as _layout
+
 pkgname = "util-linux"
 pkgver = "2.40.4"
 pkgrel = 1
@@ -14,7 +16,6 @@ configure_args = [
     "-Dlibutempter=disabled",
     "-Dreadline=disabled",
     "-Dbuild-plymouth-support=disabled",
-    "-Dfs-search-path-extra=/usr/sbin:/usr/bin",
     "-Dbuild-agetty=disabled",
     "-Dbuild-cal=disabled",
     "-Dbuild-fallocate=disabled",
@@ -41,6 +42,12 @@ configure_args = [
     "-Dsystemd=disabled",
     "-Dsysvinit=disabled",
 ]
+if _layout.merged():
+    # mount and fsck look for their helpers (mount.<type>, fsck.<type>)
+    # only in /bin (docs/hier.md)
+    configure_args += ["-Dfs-search-path=/bin"]
+else:
+    configure_args += ["-Dfs-search-path-extra=/usr/sbin:/usr/bin"]
 hostmakedepends = [
     "bash",
     "bison",
@@ -81,6 +88,11 @@ def init_configure(self):
     # https://github.com/pkgconf/pkgconf/issues/205
     # causes --variable=completionsdir for bash-completion to double-prefix otherwise
     self.env["PKG_CONFIG_FDO_SYSROOT_RULES"] = "1"
+    if _layout.merged():
+        # the build root's bash-completion.pc names /usr/share
+        self.env["PKG_CONFIG_BASH_COMPLETION_COMPLETIONSDIR"] = _layout.path(
+            "share/bash-completion/completions"
+        )
 
 
 def post_install(self):

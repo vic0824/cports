@@ -1,3 +1,5 @@
+from cbuild.util import layout as _layout
+
 pkgname = "nyagetty"
 pkgver = "2.38.99"
 pkgrel = 7
@@ -14,6 +16,10 @@ hardening = ["vis", "cfi"]
 
 
 def post_install(self):
+    if _layout.merged():
+        # Nonux starts agetty from its own services, with no wrapper
+        # scripts (decision D-18b)
+        return
     # agetty dinit helper
     self.install_file(self.files_path / "dinit-agetty", "usr/lib", mode=0o755)
     # agetty conf wrapper
@@ -30,7 +36,7 @@ def post_install(self):
     self.install_service(self.files_path / "agetty-service")
 
 
-@split("dinit")
+@split("dinit", not _layout.merged())
 def _(self):
     self.subdesc = "service files"
 

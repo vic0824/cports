@@ -1,0 +1,23 @@
+swapoff from /bin.
+
+Why it is needed: when no shutdown hook is installed, dinit's shutdown
+runs /sbin/swapoff -a before unmounting the filesystems. Nonux has no
+/sbin: util-linux installs swapoff in /bin (docs/hier.md). umount is
+already run as /bin/umount.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
+
+Upstream: could be proposed as a configure option for the path, but dinit
+targets the FHS, where /sbin exists; not proposed.
+
+--- a/src/shutdown.cc
++++ b/src/shutdown.cc
+@@ -804,7 +804,7 @@
+ #if __NetBSD__
+         const char *swapoff_args[] = { "/sbin/swapctl", "-U", nullptr };
+ #elif __linux__
+-        const char *swapoff_args[] = { "/sbin/swapoff", "-a", nullptr };
++        const char *swapoff_args[] = { "/bin/swapoff", "-a", nullptr };
+ #else
+ #error "Swap-off command not known for this system"
+ #endif

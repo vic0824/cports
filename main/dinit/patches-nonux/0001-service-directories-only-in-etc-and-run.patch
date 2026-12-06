@@ -1,0 +1,61 @@
+Service directories: /etc/dinit.d and /run/dinit.d only.
+
+Why it is needed: by default the system instance of dinit also reads
+/usr/local/lib/dinit.d and /lib/dinit.d, and the user instance
+/usr/lib/dinit.d/user and /usr/local/lib/dinit.d/user. Nonux keeps the
+services of packages and of the administrator in a single directory,
+/etc/dinit.d (decision D-18; docs/hier.md), and /usr does not exist.
+/run/dinit.d stays: it is for services generated at run time, as with the
+fragments of sd-tools. The man page says the same.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
+
+Upstream: not proposable, it removes the FHS directories on purpose.
+
+--- a/src/options-processing.cc
++++ b/src/options-processing.cc
+@@ -78,14 +78,10 @@
+ 
+         if (home_service_dir_set) {
+             service_dir_paths.emplace_back("/etc/dinit.d/user", false);
+-            service_dir_paths.emplace_back("/usr/lib/dinit.d/user", false);
+-            service_dir_paths.emplace_back("/usr/local/lib/dinit.d/user", false);
+         }
+         else {
+             service_dir_paths.emplace_back("/etc/dinit.d", false);
+             service_dir_paths.emplace_back("/run/dinit.d", false);
+-            service_dir_paths.emplace_back("/usr/local/lib/dinit.d", false);
+-            service_dir_paths.emplace_back("/lib/dinit.d", false);
+         }
+     }
+     else {
+--- a/doc/manpages/dinit.8.m4
++++ b/doc/manpages/dinit.8.m4
+@@ -36,10 +36,9 @@
+ See \fBRUNNING AS SYSTEM MANAGER / PRIMARY INIT\fR.
+ .LP
+ Dinit reads service descriptions from files located in a service
+-description directory, normally one of \fI/etc/dinit.d\fR, \fI/run/dinit.d\fR,
+-\fI/usr/local/lib/dinit.d\fR and \fI/lib/dinit.d\fR for the system instance
+-or \fI$XDG_CONFIG_HOME/dinit.d\fR, \fI$HOME/.config/dinit.d\fR, \fI/etc/dinit.d/user\fR,
+-\fI/usr/lib/dinit.d/user\fR and \fI/usr/local/lib/dinit.d/user\fR when run as a user process.
++description directory, normally one of \fI/etc/dinit.d\fR and \fI/run/dinit.d\fR for the system instance
++or \fI$XDG_CONFIG_HOME/dinit.d\fR, \fI$HOME/.config/dinit.d\fR and \fI/etc/dinit.d/user\fR
++when run as a user process.
+ See \fBSERVICE DESCRIPTION FILES\fR for details of the service description format.
+ .\"
+ .SH OPTIONS
+@@ -338,11 +337,11 @@
+ value set previously as well as the effect of previous \fB!unset\fR and \fB!clear\fR commands.
+ .RE
+ .TP
+-\fI/etc/dinit.d\fR, \fI/run/dinit.d\fR, \fI/usr/local/lib/dinit.d\fR, \fI/lib/dinit.d\fR
++\fI/etc/dinit.d\fR, \fI/run/dinit.d\fR
+ Default locations for service description files.
+ The directories are searched in the order listed.
+ .TP
+-\fI$XDG_CONFIG_HOME/dinit.d\fR, \fI$HOME/.config/dinit.d\fR, \fI/etc/dinit.d/user\fR, \fI/usr/lib/dinit.d/user\fR, \fI/usr/local/lib/dinit.d/user\fR
++\fI$XDG_CONFIG_HOME/dinit.d\fR, \fI$HOME/.config/dinit.d\fR, \fI/etc/dinit.d/user\fR
+ Default location for service description files for user instances.
+ The directories are searched in the order listed.
+ .\"

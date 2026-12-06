@@ -227,7 +227,9 @@ def _install_nonux(self):
         self.template_path / "files-nonux/profile.path", "share/base-files"
     )
 
-    self.install_file(fp / "share/securetty", "share/pam", mode=0o600)
+    # the Nonux libpam has no vendor directory, pam_securetty reads only
+    # /etc/securetty (decision D-30)
+    self.install_file(fp / "share/securetty", "etc", mode=0o600)
 
     # Files that should not be changed
     for f in [

@@ -1,0 +1,57 @@
+Configuration fragments only from /etc and /run.
+
+Why it is needed: the helpers that read fragment directories (binfmt,
+kmod for modules-load.d, sysctl, zram) also look in /usr/local/lib/<dir>
+and /usr/lib/<dir>, the "defaults in lib, overrides in etc" cascade that
+Nonux removes: packages install these fragments in /etc (decision D-18,
+docs/hier.md), and /usr does not exist. /run stays, for fragments made at
+run time, as in the sd-tools patch.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
+
+Upstream: not proposable, it removes the FHS directories on purpose.
+
+--- a/early/helpers/binfmt.cc
++++ b/early/helpers/binfmt.cc
+@@ -60,8 +60,6 @@
+ static char const *paths[] = {
+     "/etc/binfmt.d",
+     "/run/binfmt.d",
+-    "/usr/local/lib/binfmt.d",
+-    "/usr/lib/binfmt.d",
+     nullptr
+ };
+ 
+--- a/early/helpers/zram.cc
++++ b/early/helpers/zram.cc
+@@ -49,8 +49,6 @@
+ static char const *paths[] = {
+     "/etc/dinit-zram.d",
+     "/run/dinit-zram.d",
+-    "/usr/local/lib/dinit-zram.d",
+-    "/usr/lib/dinit-zram.d",
+     nullptr
+ };
+ static char const *sys_path = "/etc/dinit-zram.conf";
+--- a/early/helpers/kmod.cc
++++ b/early/helpers/kmod.cc
+@@ -56,8 +56,6 @@
+ static char const *paths[] = {
+     "/etc/modules-load.d",
+     "/run/modules-load.d",
+-    "/usr/local/lib/modules-load.d",
+-    "/usr/lib/modules-load.d",
+     nullptr
+ };
+ 
+--- a/early/helpers/sysctl.cc
++++ b/early/helpers/sysctl.cc
+@@ -54,8 +54,6 @@
+ static char const *paths[] = {
+     "/etc/sysctl.d",
+     "/run/sysctl.d",
+-    "/usr/local/lib/sysctl.d",
+-    "/usr/lib/sysctl.d",
+     nullptr
+ };
+ static char const *sys_path = "/etc/sysctl.conf";

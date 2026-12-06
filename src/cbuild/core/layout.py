@@ -46,9 +46,11 @@ def include_dir():
 # for each of them, in /etc, so there is no default/override cascade.
 ETC_DIRS = (
     "binfmt.d",
+    "depmod.d",
     "dinit.d",
     "modprobe.d",
     "modules-load.d",
+    "pam.d",
     "profile.d",
     "shells.d",
     "sysctl.d",

@@ -1,3 +1,5 @@
+from cbuild.util import layout as _layout
+
 pkgname = "dinit"
 pkgver = "0.23.0"
 pkgrel = 0
@@ -12,9 +14,16 @@ configure_args = [
     "--enable-oom-adj",
     "--enable-shutdown",
     "--platform=Linux",
-    "--sbindir=/usr/bin",
+    f"--sbindir={_layout.path('bin')}",
     "--syscontrolsocket=/run/dinitctl",
 ]
+if _layout.merged():
+    # the script's own default prefix is /usr
+    configure_args += [
+        "--prefix=/",
+        "--bindir=/bin",
+        "--mandir=/share/man",
+    ]
 make_check_args = ["check-igr"]  # additional target
 makedepends = ["libcap-devel"]
 pkgdesc = "Service manager and init system"
