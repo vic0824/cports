@@ -143,10 +143,14 @@ def post_install(self):
             force=True,
         )
 
-    self.install_sysusers(self.files_path / "sysusers.conf", name="uuidd")
+    # the service and the user name /usr/bin; Nonux has its own copies
+    fp = self.files_path
+    if _layout.merged():
+        fp = self.template_path / "files-nonux"
+    self.install_sysusers(fp / "sysusers.conf", name="uuidd")
     self.install_tmpfiles(self.files_path / "tmpfiles.conf", name="uuidd")
     # services
-    self.install_service(self.files_path / "uuidd")
+    self.install_service(fp / "uuidd")
 
 
 @split("common")

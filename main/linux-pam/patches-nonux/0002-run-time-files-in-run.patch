@@ -1,0 +1,45 @@
+Run-time files in /run, not /var/run.
+
+Why it is needed: pam_nologin also honours /var/run/nologin, pam_faillock
+keeps its tally files in /var/run/faillock by default, and the debug log
+macro writes /var/run/pam-debug.log. Nonux has no /var/run (docs/hier.md,
+not even as a link): a /run/nologin made by util-linux or an administrator
+would be ignored by login, and faillock would fail to create its directory.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
+
+Upstream: not proposable as is; /var/run is a link to /run on FHS systems.
+
+--- a/modules/pam_faillock/faillock.h
++++ b/modules/pam_faillock/faillock.h
+@@ -66,7 +66,7 @@
+ 	unsigned int count;		/* number of records */
+ };
+ 
+-#define FAILLOCK_DEFAULT_TALLYDIR "/var/run/faillock"
++#define FAILLOCK_DEFAULT_TALLYDIR "/run/faillock"
+ 
+ int open_tally(const char *dir, const char *user, uid_t uid, int create);
+ int read_tally(int fd, struct tally_data *tallies);
+--- a/modules/pam_nologin/pam_nologin.c
++++ b/modules/pam_nologin/pam_nologin.c
+@@ -23,7 +23,7 @@
+ #include <security/pam_ext.h>
+ #include "pam_inline.h"
+ 
+-#define DEFAULT_NOLOGIN_PATH "/var/run/nologin"
++#define DEFAULT_NOLOGIN_PATH "/run/nologin"
+ #define COMPAT_NOLOGIN_PATH "/etc/nologin"
+ 
+ /*
+--- a/libpam/include/security/_pam_macros.h
++++ b/libpam/include/security/_pam_macros.h
+@@ -91,7 +91,7 @@
+  */
+ 
+ #ifndef _PAM_LOGFILE
+-#define _PAM_LOGFILE "/var/run/pam-debug.log"
++#define _PAM_LOGFILE "/run/pam-debug.log"
+ #endif
+ 
+ #ifdef PAM_NO_HEADER_FUNCTIONS

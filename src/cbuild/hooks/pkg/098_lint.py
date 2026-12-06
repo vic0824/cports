@@ -1,3 +1,5 @@
+import re
+
 from cbuild.core import layout
 
 
@@ -153,6 +155,13 @@ def _lint_devel(pkg):
         break
 
 
+# paths that do not exist in the prefix-less layout (docs/hier.md of Nonux),
+# the same as for package scripts in 099_scripts
+_forbidden = re.compile(
+    r"(?<![\w.-])/(usr|sbin|libexec|lib32|lib64|opt|var/run|var/lock|var/tmp)\b"
+)
+
+
 def _has_etcfiles(pkg):
     etc = pkg.destdir / "etc"
     if not etc.exists():
@@ -299,6 +308,28 @@ def invoke(pkg):
                 exp_dest = "/lib"
             pkg.log_red(f"{d} should go in /usr{exp_dest}, not /etc")
             lintfail = True
+
+    # with no /usr, services, users and tmpfiles of packages must not name
+    # paths that the layout does not have (docs/hier.md of Nonux): a
+    # service file or a sysusers line is not run through the path
+    # translation, so a /usr path written in it ends up on the system
+    if layout.merged():
+        for d in ["dinit.d", "sysusers.d", "tmpfiles.d"]:
+            dp = pkg.destdir / "etc" / d
+            if not dp.is_dir():
+                continue
+            for f in sorted(dp.rglob("*")):
+                if f.is_symlink() or not f.is_file():
+                    continue
+                for ln in f.read_text(errors="replace").splitlines():
+                    if ln.lstrip().startswith("#"):
+                        continue
+                    if m := _forbidden.search(ln):
+                        rf = f.relative_to(pkg.destdir)
+                        pkg.log_red(
+                            f"'{rf}' names '{m.group(0)}', not in the layout"
+                        )
+                        lintfail = True
 
     # stuff in /etc that should go in /usr/share
     for d in [
