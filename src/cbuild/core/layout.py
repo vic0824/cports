@@ -50,7 +50,6 @@ ETC_DIRS = (
     "dinit.d",
     "modprobe.d",
     "modules-load.d",
-    "pam.d",
     "profile.d",
     "shells.d",
     "sysctl.d",

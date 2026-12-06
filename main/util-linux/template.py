@@ -46,6 +46,8 @@ if _layout.merged():
     # mount and fsck look for their helpers (mount.<type>, fsck.<type>)
     # only in /bin (docs/hier.md)
     configure_args += ["-Dfs-search-path=/bin"]
+    # Nonux has no PAM, and runuser works only through it
+    configure_args += ["-Dbuild-runuser=disabled"]
 else:
     configure_args += ["-Dfs-search-path-extra=/usr/sbin:/usr/bin"]
 hostmakedepends = [
@@ -65,6 +67,8 @@ makedepends = [
     "ncurses-devel",
     "zlib-ng-compat-devel",
 ]
+if _layout.merged():
+    makedepends.remove("linux-pam-devel")
 checkdepends = ["xz", "iproute2", "socat", "procps"]
 depends = [self.with_pkgver("util-linux-common")]
 pkgdesc = "Miscellaneous Linux utilities"
@@ -389,6 +393,14 @@ def _(self):
 def _(self):
     self.pkgdesc = "Utilities to run commands with different privileges"
     self.depends = [self.with_pkgver("util-linux-common")]
+    if _layout.merged():
+        # no runuser without PAM, only setpriv
+        return [
+            "usr/bin/setpriv",
+            "usr/share/bash-completion/completions/setpriv",
+            "usr/share/man/man1/setpriv.1",
+        ]
+
     # transitional
     self.provides = [self.with_pkgver("runuser")]
 

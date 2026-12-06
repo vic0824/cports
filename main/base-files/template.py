@@ -227,8 +227,9 @@ def _install_nonux(self):
         self.template_path / "files-nonux/profile.path", "share/base-files"
     )
 
-    # the Nonux libpam has no vendor directory, pam_securetty reads only
-    # /etc/securetty (decision D-30)
+    # Nonux has no PAM (decision D-30): shadow's login reads the
+    # terminals root may log in on from /etc/securetty (CONSOLE in
+    # login.defs)
     self.install_file(fp / "share/securetty", "etc", mode=0o600)
 
     # Files that should not be changed

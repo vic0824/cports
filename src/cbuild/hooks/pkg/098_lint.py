@@ -314,6 +314,23 @@ def invoke(pkg):
     # service file or a sysusers line is not run through the path
     # translation, so a /usr path written in it ends up on the system
     if layout.merged():
+        # Nonux has no PAM (decision D-30): a package must be built
+        # without it rather than ship service files or modules for it;
+        # lib may be a link to usr/lib, so each directory is named once
+        seen = set()
+        for d in [
+            "etc/pam.d",
+            "usr/lib/pam.d",
+            "usr/lib/security",
+            "lib/pam.d",
+            "lib/security",
+        ]:
+            dp = pkg.destdir / d
+            if not dp.exists() or dp.resolve() in seen:
+                continue
+            seen.add(dp.resolve())
+            pkg.log_red(f"'{d}' installed, but Nonux has no PAM")
+            lintfail = True
         for d in ["dinit.d", "sysusers.d", "tmpfiles.d"]:
             dp = pkg.destdir / "etc" / d
             if not dp.is_dir():

@@ -1,20 +1,14 @@
-from cbuild.util import layout as _layout
-
 pkgname = "linux-pam"
 pkgver = "1.7.2"
 pkgrel = 0
 build_style = "meson"
 configure_args = [
-    f"-Ddocdir={_layout.path('share/doc/pam')}",
+    "-Ddocdir=/usr/share/doc/pam",
     "-Dnis=disabled",
     "-Daudit=disabled",
     "-Dselinux=disabled",
+    "-Dvendordir=/usr/share/pam",
 ]
-if _layout.merged():
-    # no vendor directory: PAM files only in /etc (decision D-30)
-    configure_args += ["-Dvendordir=", f"-Dxauth={_layout.path('bin/xauth')}"]
-else:
-    configure_args += ["-Dvendordir=/usr/share/pam"]
 hostmakedepends = [
     "docbook-xsl",
     "gettext-devel",
@@ -37,12 +31,6 @@ file_modes = {
     "+usr/share/pam/security/namespace.d": ("root", "root", 0o755),
 }
 options = ["linkundefver"]
-if _layout.merged():
-    file_modes = {"usr/bin/unix_chkpwd": ("root", "root", 0o4755)}
-    # the libpam tests read the "other" service of the build root, which
-    # has Chimera's layout (/usr/lib/pam.d) that the Nonux libpam ignores;
-    # login in the boot test checks the built library instead
-    options += ["etcfiles", "!check"]
 
 
 def post_install(self):
