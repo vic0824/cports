@@ -1,0 +1,34 @@
+Settings that login and passwd use when there is no PAM.
+
+Why it is needed: Nonux builds shadow without PAM (decision D-30).
+Chimera's login_defs.patch removes FAIL_DELAY, LASTLOG_ENAB, MOTD_FILE,
+NOLOGINS_FILE and OBSCURE_CHECKS_ENAB from login.defs, because its PAM
+files (pam_faildelay, pam_lastlog, pam_motd, pam_nologin, pam_unix) did
+that work. Without PAM, a missing key turns the feature off: /etc/nologin
+would not stop logins, the delay after a failed login would be 1 second,
+and passwd would accept any new password. The keys are added back, with
+shadow's own defaults.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory), after
+Chimera's patches and 0002.
+
+Upstream: not proposable, it undoes a Chimera change for the Nonux build.
+
+--- a/etc/login.defs
++++ b/etc/login.defs
+@@ -361,3 +361,15 @@
+ # that are available in your system.
+ #
+ #HMAC_CRYPTO_ALGO SHA512
++
++#
++# Nonux has no PAM (decision D-30): these settings replace what the PAM
++# modules did (pam_faildelay, pam_lastlog, pam_motd, pam_nologin and
++# pam_unix's password checks). Chimera's login_defs.patch removed them,
++# because its PAM files did the work.
++#
++FAIL_DELAY		3
++LASTLOG_ENAB		yes
++MOTD_FILE		/etc/motd
++NOLOGINS_FILE		/etc/nologin
++OBSCURE_CHECKS_ENAB	yes

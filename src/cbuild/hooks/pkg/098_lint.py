@@ -1,3 +1,4 @@
+import os
 import re
 
 from cbuild.core import layout
@@ -301,6 +302,9 @@ def invoke(pkg):
         # with no /usr these have a single location, in /etc
         if layout.merged() and d in layout.ETC_DIRS:
             continue
+        # with no PAM (Nonux, D-30), the check below rejects pam.d anywhere
+        if layout.merged() and d == "pam.d":
+            continue
         if (pkg.destdir / "etc" / d).exists():
             if d == "dinit.d":
                 exp_dest = ""
@@ -315,22 +319,18 @@ def invoke(pkg):
     # translation, so a /usr path written in it ends up on the system
     if layout.merged():
         # Nonux has no PAM (decision D-30): a package must be built
-        # without it rather than ship service files or modules for it;
-        # lib may be a link to usr/lib, so each directory is named once
-        seen = set()
+        # without it rather than ship its service files, modules or their
+        # configuration (paths after the translation of usr/)
         for d in [
             "etc/pam.d",
-            "usr/lib/pam.d",
-            "usr/lib/security",
+            "etc/security",
             "lib/pam.d",
             "lib/security",
+            "share/pam",
         ]:
-            dp = pkg.destdir / d
-            if not dp.exists() or dp.resolve() in seen:
-                continue
-            seen.add(dp.resolve())
-            pkg.log_red(f"'{d}' installed, but Nonux has no PAM")
-            lintfail = True
+            if os.path.lexists(pkg.destdir / d):
+                pkg.log_red(f"'{d}' installed, but Nonux has no PAM")
+                lintfail = True
         for d in ["dinit.d", "sysusers.d", "tmpfiles.d"]:
             dp = pkg.destdir / "etc" / d
             if not dp.is_dir():
