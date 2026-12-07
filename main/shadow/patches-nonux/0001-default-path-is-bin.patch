@@ -1,0 +1,58 @@
+Default PATH of login and su: /bin.
+
+Why it is needed: login.defs sets ENV_PATH and ENV_SUPATH to
+/usr/local/bin:/usr/bin (after Chimera's login_defs.patch), and login and
+su fall back to PATH=/sbin:/bin:/usr/sbin:/usr/bin when login.defs has no
+value. Nonux has every program in /bin (docs/hier.md): a user who logs in
+would get a PATH of directories that do not exist, and only /bin of the
+fallback. The commented USERDEL_CMD example names /bin too.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory), after
+Chimera's patches.
+
+Upstream: not proposable, it targets the Nonux layout.
+
+--- a/etc/login.defs
++++ b/etc/login.defs
+@@ -80,8 +80,8 @@
+ # *REQUIRED*  The default PATH settings, for superuser and normal users.
+ #
+ # (they are minimal, add the rest in the shell startup files)
+-ENV_SUPATH	PATH=/usr/local/bin:/usr/bin
+-ENV_PATH	PATH=/usr/local/bin:/usr/bin
++ENV_SUPATH	PATH=/bin
++ENV_PATH	PATH=/bin
+ 
+ #
+ # Terminal permissions
+@@ -302,7 +302,7 @@
+ # It should remove any at/cron/print jobs etc. owned by
+ # the user to be removed (passed as the first argument).
+ #
+-#USERDEL_CMD	/usr/bin/userdel_local
++#USERDEL_CMD	/bin/userdel_local
+ 
+ #
+ # Enable setting of the umask group bits to be the same as owner bits
+--- a/lib/setupenv.c
++++ b/lib/setupenv.c
+@@ -233,7 +233,7 @@
+ 
+ 	if (NULL == cp) {
+ 		/* not specified, use a minimal default */
+-		addenv ((info->pw_uid == 0) ? "PATH=/sbin:/bin:/usr/sbin:/usr/bin" : "PATH=/bin:/usr/bin", NULL);
++		addenv ((info->pw_uid == 0) ? "PATH=/bin" : "PATH=/bin", NULL);
+ 	} else if (strchr (cp, '=')) {
+ 		/* specified as name=value (PATH=...) */
+ 		addenv (cp, NULL);
+--- a/src/su.c
++++ b/src/su.c
+@@ -949,7 +949,7 @@
+ 
+ 	cp = getdef_str ((pw->pw_uid == 0) ? "ENV_SUPATH" : "ENV_PATH");
+ 	if (NULL == cp) {
+-		addenv ((pw->pw_uid == 0) ? "PATH=/sbin:/bin:/usr/sbin:/usr/bin" : "PATH=/bin:/usr/bin", NULL);
++		addenv ((pw->pw_uid == 0) ? "PATH=/bin" : "PATH=/bin", NULL);
+ 	} else if (strchr (cp, '=') != NULL) {
+ 		addenv (cp, NULL);
+ 	} else {

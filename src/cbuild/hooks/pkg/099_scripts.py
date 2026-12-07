@@ -28,9 +28,13 @@ def invoke(pkg):
         up = pkg.rparent.template_path / f"{pkg.pkgname}.{h}"
         # scripts that name /usr paths have a counterpart for the
         # prefix-less layout, kept apart like patches-nonux
+        # (an empty file there means no script at all in that layout)
         if layout.merged():
             nup = pkg.rparent.template_path / "scripts-nonux" / up.name
             if nup.is_file():
+                if len(nup.read_text().strip()) == 0:
+                    scp.unlink(missing_ok=True)
+                    continue
                 up = nup
 
         # scripts can be generated or can be files

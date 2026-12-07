@@ -1,0 +1,22 @@
+Mount helpers from /bin.
+
+Why it is needed: the mnt helper, like mount(8), runs /sbin/mount.<type>
+for filesystem types that need a helper program (for example NFS or
+FUSE). Nonux has no /sbin: such programs are installed in /bin
+(docs/hier.md), where util-linux's mount also looks for them.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
+
+Upstream: not proposable as is; the path could become a build option.
+
+--- a/early/helpers/mnt.cc
++++ b/early/helpers/mnt.cc
+@@ -296,7 +296,7 @@
+     unsigned long flags, std::string const &eopts
+ ) {
+     char hname[256];
+-    snprintf(hname, sizeof(hname), "/sbin/mount.%s", fstype);
++    snprintf(hname, sizeof(hname), "/bin/mount.%s", fstype);
+     if (access(hname, X_OK) < 0) {
+         return -1;
+     }

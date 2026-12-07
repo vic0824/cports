@@ -1,3 +1,5 @@
+from cbuild.util import layout as _layout
+
 pkgname = "util-linux"
 pkgver = "2.40.4"
 pkgrel = 1
@@ -14,7 +16,6 @@ configure_args = [
     "-Dlibutempter=disabled",
     "-Dreadline=disabled",
     "-Dbuild-plymouth-support=disabled",
-    "-Dfs-search-path-extra=/usr/sbin:/usr/bin",
     "-Dbuild-agetty=disabled",
     "-Dbuild-cal=disabled",
     "-Dbuild-fallocate=disabled",
@@ -41,6 +42,14 @@ configure_args = [
     "-Dsystemd=disabled",
     "-Dsysvinit=disabled",
 ]
+if _layout.merged():
+    # mount and fsck look for their helpers (mount.<type>, fsck.<type>)
+    # only in /bin (docs/hier.md)
+    configure_args += ["-Dfs-search-path=/bin"]
+    # Nonux has no PAM, and runuser works only through it
+    configure_args += ["-Dbuild-runuser=disabled"]
+else:
+    configure_args += ["-Dfs-search-path-extra=/usr/sbin:/usr/bin"]
 hostmakedepends = [
     "bash",
     "bison",
@@ -58,6 +67,8 @@ makedepends = [
     "ncurses-devel",
     "zlib-ng-compat-devel",
 ]
+if _layout.merged():
+    makedepends.remove("linux-pam-devel")
 checkdepends = ["xz", "iproute2", "socat", "procps"]
 depends = [self.with_pkgver("util-linux-common")]
 pkgdesc = "Miscellaneous Linux utilities"
@@ -81,6 +92,11 @@ def init_configure(self):
     # https://github.com/pkgconf/pkgconf/issues/205
     # causes --variable=completionsdir for bash-completion to double-prefix otherwise
     self.env["PKG_CONFIG_FDO_SYSROOT_RULES"] = "1"
+    if _layout.merged():
+        # the build root's bash-completion.pc names /usr/share
+        self.env["PKG_CONFIG_BASH_COMPLETION_COMPLETIONSDIR"] = _layout.path(
+            "share/bash-completion/completions"
+        )
 
 
 def post_install(self):
@@ -131,10 +147,14 @@ def post_install(self):
             force=True,
         )
 
-    self.install_sysusers(self.files_path / "sysusers.conf", name="uuidd")
+    # the service and the user name /usr/bin; Nonux has its own copies
+    fp = self.files_path
+    if _layout.merged():
+        fp = self.template_path / "files-nonux"
+    self.install_sysusers(fp / "sysusers.conf", name="uuidd")
     self.install_tmpfiles(self.files_path / "tmpfiles.conf", name="uuidd")
     # services
-    self.install_service(self.files_path / "uuidd")
+    self.install_service(fp / "uuidd")
 
 
 @split("common")
@@ -373,6 +393,14 @@ def _(self):
 def _(self):
     self.pkgdesc = "Utilities to run commands with different privileges"
     self.depends = [self.with_pkgver("util-linux-common")]
+    if _layout.merged():
+        # no runuser without PAM, only setpriv
+        return [
+            "usr/bin/setpriv",
+            "usr/share/bash-completion/completions/setpriv",
+            "usr/share/man/man1/setpriv.1",
+        ]
+
     # transitional
     self.provides = [self.with_pkgver("runuser")]
 

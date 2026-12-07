@@ -1,3 +1,5 @@
+from cbuild.util import layout as _layout
+
 pkgname = "kmod"
 pkgver = "34.2"
 pkgrel = 0
@@ -29,8 +31,9 @@ def post_install(self):
     )
     self.install_tmpfiles(self.files_path / "tmpfiles.conf")
 
-    # initramfs-tools
-    self.install_initramfs(self.files_path / "kmod.initramfs-tools")
+    # initramfs-tools; Nonux has no initramfs (decision D-22)
+    if not _layout.merged():
+        self.install_initramfs(self.files_path / "kmod.initramfs-tools")
 
 
 @split("devel")

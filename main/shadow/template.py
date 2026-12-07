@@ -1,3 +1,5 @@
+from cbuild.util import layout as _layout
+
 pkgname = "shadow"
 pkgver = "4.17.2"
 pkgrel = 0
@@ -46,6 +48,14 @@ hardening = ["!vis", "!cfi"]
 # messes with filesystem
 options = ["etcfiles", "!check"]
 
+# Nonux has no PAM: login, su, passwd and the rest check /etc/shadow
+# themselves and read their settings from /etc/login.defs
+if _layout.merged():
+    configure_args.remove("--with-libpam")
+    configure_args.append("--without-libpam")
+    makedepends.remove("linux-pam-devel")
+    depends.remove("linux-pam")
+
 
 def pre_install(self):
     # shadow force-installs into sbin regardless of configure
@@ -61,8 +71,15 @@ def post_install(self):
     self.install_man("man/man8/sulogin.8")
 
     # do not install pam files supplied with shadow
-    self.uninstall("etc/pam.d")
+    self.uninstall("etc/pam.d", missing_ok=True)
 
+    if not _layout.merged():
+        _install_pam_files(self)
+
+    _post_install_common(self)
+
+
+def _install_pam_files(self):
     # install our own pam files
     for f in ["chage", "chfn", "chsh", "login", "su", "passwd"]:
         self.install_file(self.files_path / f"{f}.pam", "usr/lib/pam.d", name=f)
@@ -83,6 +100,8 @@ def post_install(self):
             self.destdir / "usr/lib/pam.d/chage", "usr/lib/pam.d", name=f
         )
 
+
+def _post_install_common(self):
     # defaults for useradd
     self.install_file(
         self.files_path / "default.useradd", "etc/default", name="useradd"

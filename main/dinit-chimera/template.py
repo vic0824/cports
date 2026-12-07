@@ -1,3 +1,5 @@
+from cbuild.util import layout as _layout
+
 pkgname = "dinit-chimera"
 pkgver = "0.99.25"
 pkgrel = 0
@@ -51,6 +53,9 @@ _have_kexec_tools = self.profile.arch in [
 
 def post_install(self):
     self.install_license("COPYING.md")
+    if _layout.merged():
+        _nonux_helpers(self)
+        return
     self.install_tmpfiles(self.files_path / "dinit.conf", name="dinit")
     self.install_tmpfiles(self.files_path / "utmp.conf", name="utmp")
     self.install_file(
@@ -84,6 +89,33 @@ def post_install(self):
     self.uninstall("usr/lib/tmpfiles.d/tmp.conf")
 
 
+if _layout.merged():
+    # Nonux uses only the helper programs, from its own boot services
+    # (decision D-18b): no services, scripts, init or tmpfiles from here,
+    # so none of their dependencies and no trigger (scripts-nonux)
+    depends = ["dinit"]
+    replaces = []
+    triggers = []
+    options = []
+    _have_kexec_tools = False
+
+
+def _nonux_helpers(self):
+    # internal programs of the package go to /lib/<package> (docs/hier.md)
+    hdir = self.destdir / "lib/dinit.d/early/helpers"
+    self.install_dir("usr/lib/dinit-chimera")
+    for f in sorted(hdir.iterdir()):
+        self.mv(f, self.destdir / "usr/lib/dinit-chimera")
+    keep = {"lib/dinit-chimera", "share/licenses"}
+    for top in ("bin", "etc", "lib", "share"):
+        d = self.destdir / top
+        if not d.is_dir():
+            continue
+        for f in sorted(d.iterdir()):
+            if f"{top}/{f.name}" not in keep:
+                self.uninstall(f"{top}/{f.name}")
+
+
 @split("kdump", _have_kexec_tools)
 def _(self):
     self.subdesc = "kernel crash dump support"
@@ -95,7 +127,7 @@ def _(self):
     ]
 
 
-@split("device-none")
+@split("device-none", not _layout.merged())
 def _(self):
     self.pkgdesc = "no device manager"
     self.provides = ["dinit-chimera-device=0"]
@@ -106,7 +138,7 @@ def _(self):
     ]
 
 
-@split("x11")
+@split("x11", not _layout.merged())
 def _(self):
     self.subdesc = "X11 support"
     self.depends = [self.parent]

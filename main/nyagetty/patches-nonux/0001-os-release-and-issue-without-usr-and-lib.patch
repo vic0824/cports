@@ -1,0 +1,36 @@
+os-release from /lib, issue only from /etc and /run.
+
+Why it is needed: agetty reads /etc/os-release and falls back to
+/usr/lib/os-release, which in Nonux is /lib/os-release (base-files,
+docs/hier.md). For the issue file it falls back from /etc and /run to
+<libdir>/issue and <libdir>/issue.d, which with the Nonux prefix is /lib:
+a "defaults in lib, overrides in etc" cascade that Nonux removes (D-18).
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
+
+Upstream: not proposable, it targets the Nonux layout.
+
+--- a/agetty.c
++++ b/agetty.c
+@@ -140,7 +140,7 @@
+ #define _PATH_ISSUEDIR "/etc/" _PATH_ISSUE_DIRNAME
+ 
+ #define _PATH_OS_RELEASE_ETC "/etc/os-release"
+-#define _PATH_OS_RELEASE_USR "/usr/lib/os-release"
++#define _PATH_OS_RELEASE_USR "/lib/os-release"
+ #define _PATH_NUMLOCK_ON _PATH_RUNSTATEDIR "/numlock-on"
+ 
+ #ifndef _PATH_LOGINDEFS
+@@ -2567,12 +2567,6 @@
+ 	if (has_file)
+ 		goto done;
+ 
+-	/* Fallback @sysconfstaticdir (usually /usr/lib) -- the file is not
+-	 * required to read the dir
+-	 */
+-	issuefile_read(ie, _PATH_SYSCONFSTATICDIR "/" _PATH_ISSUE_FILENAME, op, tp); 
+-	issuedir_read(ie, _PATH_SYSCONFSTATICDIR "/" _PATH_ISSUE_DIRNAME, op, tp);
+-
+ done:
+ 
+ #ifdef AGETTY_RELOAD

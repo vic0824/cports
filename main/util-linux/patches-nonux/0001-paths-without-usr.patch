@@ -1,0 +1,91 @@
+Built-in paths without /usr, /sbin and /var/run.
+
+Why it is needed: include/pathnames.h, shared by all the util-linux
+programs, names directories that do not exist in Nonux (docs/hier.md): the
+default PATH for users and root (/usr/local/bin, /usr/bin, /sbin, ...),
+/sbin/shutdown and /sbin/poweroff, /usr/lib/os-release (Nonux has
+/lib/os-release), the motd under /usr/share/misc, the word lists under
+/usr/share/dict, /var/run/nologin and the translations under
+/usr/share/locale (include/nls.h). The fs helper search path is a meson
+option, set in the template.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
+
+Upstream: not proposable, it targets the Nonux layout.
+
+--- a/include/pathnames.h
++++ b/include/pathnames.h
+@@ -19,19 +19,11 @@
+ /* DEFPATHs from <paths.h> don't include /usr/local */
+ #undef _PATH_DEFPATH
+ 
+-#ifdef USE_USRDIR_PATHS_ONLY
+-# define _PATH_DEFPATH	        "/usr/local/bin:/usr/bin"
+-#else
+-# define _PATH_DEFPATH	        "/usr/local/bin:/bin:/usr/bin"
+-#endif
++#define _PATH_DEFPATH	        "/bin"
+ 
+ #undef _PATH_DEFPATH_ROOT
+ 
+-#ifdef USE_USRDIR_PATHS_ONLY
+-# define _PATH_DEFPATH_ROOT	"/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin"
+-#else
+-# define _PATH_DEFPATH_ROOT	"/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin"
+-#endif
++#define _PATH_DEFPATH_ROOT	"/bin"
+ 
+ #define	_PATH_HUSHLOGIN		".hushlogin"
+ #define	_PATH_HUSHLOGINS	"/etc/hushlogins"
+@@ -41,17 +33,17 @@
+ #ifndef _PATH_MAILDIR
+ # define _PATH_MAILDIR		"/var/spool/mail"
+ #endif
+-#define	_PATH_MOTDFILE		"/usr/share/misc/motd:/run/motd:/etc/motd"
++#define	_PATH_MOTDFILE		"/run/motd:/etc/motd"
+ #ifndef _PATH_NOLOGIN
+ # define _PATH_NOLOGIN		"/etc/nologin"
+ #endif
+-#define	_PATH_VAR_NOLOGIN	"/var/run/nologin"
++#define	_PATH_VAR_NOLOGIN	"/run/nologin"
+ 
+ #ifndef _PATH_LOGIN
+ # define _PATH_LOGIN		"/bin/login"
+ #endif
+-#define _PATH_SHUTDOWN		"/sbin/shutdown"
+-#define _PATH_POWEROFF		"/sbin/poweroff"
++#define _PATH_SHUTDOWN		"/bin/shutdown"
++#define _PATH_POWEROFF		"/bin/poweroff"
+ 
+ #define _PATH_TERMCOLORS_DIRNAME "terminal-colors.d"
+ #define _PATH_TERMCOLORS_DIR	"/etc/" _PATH_TERMCOLORS_DIRNAME
+@@ -78,15 +70,15 @@
+ #define _PATH_ISSUEDIR		"/etc/" _PATH_ISSUE_DIRNAME
+ 
+ #define _PATH_OS_RELEASE_ETC	"/etc/os-release"
+-#define _PATH_OS_RELEASE_USR	"/usr/lib/os-release"
++#define _PATH_OS_RELEASE_USR	"/lib/os-release"
+ #define _PATH_NUMLOCK_ON	_PATH_RUNSTATEDIR "/numlock-on"
+ #define _PATH_LOGINDEFS		"/etc/login.defs"
+ 
+ #define _PATH_SD_UNITSLOAD	_PATH_RUNSTATEDIR "/systemd/systemd-units-load"
+ 
+ /* misc paths */
+-#define _PATH_WORDS             "/usr/share/dict/words"
+-#define _PATH_WORDS_ALT         "/usr/share/dict/web2"
++#define _PATH_WORDS             "/share/dict/words"
++#define _PATH_WORDS_ALT         "/share/dict/web2"
+ 
+ /* mount paths */
+ #define _PATH_FILESYSTEMS	"/etc/filesystems"
+--- a/include/nls.h
++++ b/include/nls.h
+@@ -6,7 +6,7 @@
+ #define UTIL_LINUX_NLS_H
+ 
+ #ifndef LOCALEDIR
+-#define LOCALEDIR "/usr/share/locale"
++#define LOCALEDIR "/share/locale"
+ #endif
+ 
+ #ifdef HAVE_LOCALE_H
