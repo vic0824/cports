@@ -10,6 +10,7 @@ depends = [
     "chimerautils",
     "dinit",
     "dinit-chimera",
+    "e2fsprogs",
     "nyagetty",
     "sd-tools",
     "shadow",
