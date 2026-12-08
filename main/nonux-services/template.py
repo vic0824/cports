@@ -11,6 +11,8 @@ depends = [
     "dinit",
     "dinit-chimera",
     "e2fsprogs",
+    "lvm2",
+    "mdadm",
     "nyagetty",
     "sd-tools",
     "shadow",

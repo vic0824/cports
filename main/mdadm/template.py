@@ -1,9 +1,22 @@
+from cbuild.util import layout as _layout
+
 pkgname = "mdadm"
 pkgver = "4.3"
 pkgrel = 3
 build_style = "makefile"
 make_build_args = ["CWFLAGS=", "BINDIR=/usr/bin"]
 make_install_args = ["STRIP=", "PREFIX=/usr", "BINDIR=/usr/bin"]
+if _layout.merged():
+    # no /usr (docs/hier.md); the udev rules go where cbuild moves them to
+    # /etc/udev/rules.d (D-35), not to the build root's udevdir
+    make_build_args = ["CWFLAGS=", "BINDIR=/bin"]
+    make_install_args = [
+        "STRIP=",
+        "PREFIX=/",
+        "BINDIR=/bin",
+        "MANDIR=/share/man",
+        "UDEVDIR=/lib/udev",
+    ]
 hostmakedepends = ["pkgconf"]
 makedepends = ["dinit-chimera", "linux-headers", "udev-devel"]
 checkdepends = ["bash", "e2fsprogs", "udev"]
@@ -42,6 +55,10 @@ def post_install(self):
         "usr/lib/modprobe.d",
         name="mdadm.conf",
     )
+    if _layout.merged():
+        # no initramfs (D-22)
+        self.install_service(self.template_path / "files-nonux/mdadm")
+        return
     self.install_service(self.files_path / "mdadm")
     self.install_initramfs(self.files_path / "mdadm.hook")
     self.install_initramfs(self.files_path / "mdadm.local-block", "local-block")
