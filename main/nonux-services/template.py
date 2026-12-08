@@ -14,6 +14,7 @@ depends = [
     "nyagetty",
     "sd-tools",
     "shadow",
+    "udev",
     "util-linux-mount",
 ]
 pkgdesc = "Nonux boot services"

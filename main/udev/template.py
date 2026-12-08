@@ -1,3 +1,5 @@
+from cbuild.util import layout as _layout
+
 pkgname = "udev"
 pkgver = "256.11"
 pkgrel = 3
@@ -165,6 +167,13 @@ def post_install(self):
     self.uninstall("usr/share/man/man7/linux*", glob=True)
     self.uninstall("usr/share/man/man7/*-boot.7", glob=True)
     self.uninstall("usr/share/man/man7/*-stub.7", glob=True)
+
+    if _layout.merged():
+        # no initramfs (D-22); the daemon is an internal program of the
+        # package, in /lib/udev (docs/hier.md), started by nonux-services
+        self.install_link("usr/lib/udev/udevd", "../../bin/udevadm")
+        self.install_tmpfiles(self.files_path / "tmpfiles.conf", name="udev")
+        return
 
     # initramfs-tools
     self.install_initramfs(self.files_path / "udev.hook")
