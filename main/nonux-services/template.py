@@ -5,7 +5,7 @@ from cbuild.util import layout as _layout
 
 pkgname = "nonux-services"
 pkgver = "0.1.0"
-pkgrel = 0
+pkgrel = 1
 depends = [
     "chimerautils",
     "dinit",

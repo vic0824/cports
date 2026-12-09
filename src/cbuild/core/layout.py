@@ -176,8 +176,8 @@ def move_etc_dirs(pkg):
     Template helpers translate usr/lib/<dir> by themselves, but a build
     system that installs under its prefix writes the directories of
     ETC_DIRS to /lib/<dir> (udev's rules, which meson puts in
-    ${prefix}/lib/udev/rules.d, D-35). Called after post_install, before
-    the subpackages take their files, so that templates can name these
+    ${prefix}/lib/udev/rules.d, D-35). Called after install and before
+    post_install, so that post_install and the subpackages can name these
     files as usr/lib/<dir>/... as with the /usr layout.
     """
     if not merged():

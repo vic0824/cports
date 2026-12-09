@@ -496,8 +496,8 @@ def invoke_install(pkg, step):
 
     run_pkg_func(pkg, "pre_install")
     run_pkg_func(pkg, "install")
-    run_pkg_func(pkg, "post_install")
     layout.move_etc_dirs(pkg)
+    run_pkg_func(pkg, "post_install")
 
     pkg.install_done = True
 
