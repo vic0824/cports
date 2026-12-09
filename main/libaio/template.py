@@ -11,8 +11,11 @@ checkdepends = ["bash"]
 pkgdesc = "Linux-native asynchronous I/O facility"
 license = "LGPL-2.1-or-later"
 url = "https://pagure.io/libaio"
-source = f"{url}/archive/libaio-{pkgver}/libaio-libaio-{pkgver}.tar.gz"
-sha256 = "716c7059703247344eb066b54ecbc3ca2134f0103307192e6c2b7dab5f9528ab"
+# pagure.io answers its archive links with HTTP 404 (9 December 2026);
+# Debian's orig tarball is git archive of the libaio-0.3.113 tag, byte for
+# byte (checked against a clone of pagure's repository)
+source = f"https://deb.debian.org/debian/pool/main/liba/libaio/libaio_{pkgver}.orig.tar.gz"
+sha256 = "2c44d1c5fd0d43752287c9ae1eb9c023f04ef848ea8d4aafa46e9aedb678200b"
 hardening = ["!ssp"]
 if _layout.merged():
     # the Makefile has its own lower-case prefix, /usr by default
