@@ -1,3 +1,5 @@
+from cbuild.util import layout as _layout
+
 pkgname = "lvm2"
 pkgver = "2.03.43"
 pkgrel = 0
@@ -33,6 +35,37 @@ configure_args = [
     "--with-default-run-dir=/run/lvm",
     "--with-default-locking-dir=/run/lock/lvm",
 ]
+if _layout.merged():
+    # no /usr (docs/hier.md): programs in /bin, lvm2's internal programs
+    # in /lib/lvm2, the udev rules in /etc/udev/rules.d (D-35)
+    configure_args = [
+        a
+        for a in configure_args
+        if not a.startswith(
+            (
+                "--with-thin-",
+                "--with-cache-",
+                "--with-dmeventd-path=",
+                "--with-libexecdir=",
+                "--with-usrsbindir=",
+                "--with-udevdir=",
+            )
+        )
+    ]
+    for _t in ["thin", "cache"]:
+        for _c in ["check", "dump", "repair", "restore"]:
+            configure_args += [f"--with-{_t}-{_c}=/bin/{_t}_{_c}"]
+    configure_args += [
+        "--with-dmeventd-path=/bin/dmeventd",
+        # found by configure in the build root's /usr/bin otherwise
+        "--with-vdo-format=/bin/vdoformat",
+        "--with-libexecdir=/lib/lvm2",
+        "--with-usrsbindir=/bin",
+        "--with-udevdir=/etc/udev/rules.d",
+        # lvm loads the device-mapper targets it needs (raid, thin, ...);
+        # configure looks for modprobe in the build root, which has none
+        "ac_cv_path_MODPROBE_CMD=/bin/modprobe",
+    ]
 configure_gen = []
 make_dir = "."
 hostmakedepends = ["gsed", "pkgconf", "bash"]
@@ -54,6 +87,9 @@ makedepends = [
     "util-linux-blkid-devel-static",
 ]
 depends = ["bash", "jq", "nvme-cli", "ugetopt"]
+if _layout.merged():
+    # the bash scripts and what they run go to lvm2-scripts (below)
+    depends = []
 renames = ["lvm2-extra"]
 pkgdesc = "Logical Volume Manager"
 license = "GPL-2.0-only AND LGPL-2.1-only"
@@ -79,6 +115,15 @@ def pre_install(self):
 
 
 def post_install(self):
+    if _layout.merged():
+        # dmeventd after the system is up (nonux-services) instead of
+        # Chimera's targets; lvmetad is gone since lvm2 2.03; no initramfs
+        # (D-22)
+        self.install_service(self.template_path / "files-nonux/dmeventd")
+        self.install_tmpfiles(self.files_path / "lvm2.conf")
+        self.uninstall("usr/sbin")
+        return
+
     self.install_service(self.files_path / "dmeventd")
     self.install_service(self.files_path / "lvmetad")
     self.install_tmpfiles(self.files_path / "lvm2.conf")
@@ -107,6 +152,25 @@ def _(self):
     ]
 
 
+@split("scripts", _layout.merged())
+def _(self):
+    # Nonux keeps bash out of the base system: lvm2's bash scripts, and
+    # jq, nvme-cli and getopt, which only they use, come with this package
+    self.subdesc = "bash scripts"
+    self.depends = [self.parent, "bash", "jq", "nvme-cli", "ugetopt"]
+
+    files = []
+    for f in [
+        "blkdeactivate",
+        "fsadm",
+        "lvm_import_vdo",
+        "lvmdump",
+        "lvmpersist",
+    ]:
+        files += [f"usr/bin/{f}", f"usr/share/man/man8/{f}.8"]
+    return [*files, "usr/lib/lvm2/lvresize_fs_helper"]
+
+
 @split("static-bin")
 def _(self):
     self.subdesc = "static binaries"
@@ -119,7 +183,7 @@ def _(self):
     self.subdesc = "Device Mapper"
     self.renames = ["device-mapper"]
 
-    return [
+    files = [
         "usr/lib/dinit.d/dmeventd",
         "usr/bin/dm*",
         "usr/lib/libdevmapper*.so*",
@@ -131,3 +195,6 @@ def _(self):
         "usr/share/initramfs-tools/hooks/dmsetup",
         "usr/share/man/man8/dm*",
     ]
+    if _layout.merged():
+        files.remove("usr/share/initramfs-tools/hooks/dmsetup")
+    return files

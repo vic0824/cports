@@ -1,10 +1,23 @@
-from cbuild.core import logger, chroot, paths, scanelf
+from cbuild.core import logger, chroot, layout, paths, scanelf
 from cbuild.util import flock
 from cbuild.apk import cli, util as autil
 
 import re
 import os
 import pathlib
+
+
+def _nonux_services():
+    # With no /usr, the boot services are Nonux's own (nonux-services,
+    # D-18b), which provide the targets other services depend on, such as
+    # "system". Packages built for that layout never go into the build root
+    # (chroot.local_deps), so its services are read from its files.
+    if not layout.merged():
+        return set()
+    d = paths.distdir() / "main/nonux-services/files/dinit.d"
+    if not d.is_dir():
+        return set()
+    return {f.name for f in d.iterdir() if f.is_file()}
 
 
 def _match_skipdep(pkg, f, norel=False):
@@ -377,6 +390,8 @@ def _scan_svc(pkg):
         prov = subpkg_provides_svc(sv, pfx)
         if not prov:
             prov = cli.get_provider(f"{pfx}:{sv}", pkg)
+        if not prov and pfx == "svc" and sv in _nonux_services():
+            prov = "nonux-services"
         if prov:
             pkg.svc_requires.append(f"{pfx}:{sv}")
             log.out_plain(

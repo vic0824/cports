@@ -2489,6 +2489,13 @@ def _split_pycache(pkg):
         pkg.take(f.relative_to(pkg.parent.destdir))
 
 
+def _split_udev(pkg):
+    pkg.take("usr/lib/udev", missing_ok=True)
+    # with no /usr, the rules and hwdb sources are in /etc/udev (D-35)
+    pkg.take("usr/lib/udev/rules.d", missing_ok=True)
+    pkg.take("usr/lib/udev/hwdb.d", missing_ok=True)
+
+
 def _split_dlinks(pkg):
     pkg.take("usr/lib/dinit.d/boot.d", missing_ok=True)
     pkg.take("usr/lib/dinit.d/user/boot.d", missing_ok=True)
@@ -2543,7 +2550,7 @@ autopkgs = [
         "udev",
         "udev rules",
         "udev-meta",
-        lambda p: p.take("usr/lib/udev", missing_ok=True),
+        _split_udev,
     ),
     (
         "bashcomp",

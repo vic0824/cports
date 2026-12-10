@@ -55,7 +55,28 @@ ETC_DIRS = (
     "sysctl.d",
     "sysusers.d",
     "tmpfiles.d",
+    # udev's rules and hwdb sources (D-35)
+    "udev/hwdb.d",
+    "udev/rules.d",
 )
+
+
+def etc_dir(sub):
+    """The directory of ETC_DIRS that a /usr/lib-relative path is in, if any."""
+    for d in ETC_DIRS:
+        if sub == d or sub.startswith(d + "/"):
+            return d
+    return None
+
+
+def etc_default(sub):
+    """Whether an /etc-relative path holds only package defaults of ETC_DIRS.
+
+    "udev" is such a path when it has nothing but rules.d and hwdb.d.
+    """
+    if sub in ETC_DIRS:
+        return True
+    return any(d.startswith(sub + "/") for d in ETC_DIRS)
 
 
 def _rel(s):
@@ -64,10 +85,8 @@ def _rel(s):
     if not s.startswith("usr/"):
         return s
     s = s[4:]
-    if s.startswith("lib/"):
-        d, sep, rest = s[4:].partition("/")
-        if d in ETC_DIRS:
-            return f"etc/{d}{sep}{rest}"
+    if s.startswith("lib/") and etc_dir(s[4:]):
+        return f"etc/{s[4:]}"
     return s
 
 
@@ -149,3 +168,39 @@ def translate_fields(pkg):
     # trigger paths are absolute; duplicates can appear when /usr/lib/x.d
     # and /etc/x.d both become /etc/x.d
     pkg.triggers = list(dict.fromkeys(_abs(t) for t in pkg.triggers))
+
+
+def move_etc_dirs(pkg):
+    """Move package defaults that a build system put in /lib to /etc.
+
+    Template helpers translate usr/lib/<dir> by themselves, but a build
+    system that installs under its prefix writes the directories of
+    ETC_DIRS to /lib/<dir> (udev's rules, which meson puts in
+    ${prefix}/lib/udev/rules.d, D-35). Called after install and before
+    post_install, so that post_install and the subpackages can name these
+    files as usr/lib/<dir>/... as with the /usr layout.
+    """
+    if not merged():
+        return
+    lib = pkg.destdir / "lib"
+    for d in ETC_DIRS:
+        src = lib / d
+        if src.is_symlink() or not src.is_dir():
+            continue
+        dst = pkg.destdir / "etc" / d
+        for f in sorted(src.rglob("*")):
+            if f.is_dir() and not f.is_symlink():
+                continue
+            to = dst / f.relative_to(src)
+            if to.exists() or to.is_symlink():
+                pkg.error(f"both lib/{d} and etc/{d} have {f.relative_to(src)}")
+            to.parent.mkdir(parents=True, exist_ok=True)
+            f.rename(to)
+        # the emptied tree, then lib/udev and such if nothing else is left
+        for f in sorted(src.rglob("*"), reverse=True):
+            f.rmdir()
+        src.rmdir()
+        p = src.parent
+        while p != lib and not any(p.iterdir()):
+            p.rmdir()
+            p = p.parent

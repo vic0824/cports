@@ -1,0 +1,45 @@
+Built-in paths without /usr and /sbin.
+
+Why it is needed: e2fsck -c and mke2fs -c put /sbin ahead of PATH to find
+badblocks, and debugfs looks for its pager in /usr/bin first. Nonux has
+neither directory (docs/hier.md): every program is in /bin. Nothing breaks
+without the patch, since /bin is searched too, but the binaries would name
+paths that the layout forbids.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
+
+Upstream: not proposable, it targets the Nonux layout.
+
+--- a/debugfs/util.c
++++ b/debugfs/util.c
+@@ -61,7 +61,7 @@
+ }
+ 
+ static const char *pager_search_list[] = { "pager", "more", "less", 0 };
+-static const char *pager_dir_list[] = { "/usr/bin", "/bin", 0 };
++static const char *pager_dir_list[] = { "/bin", 0 };
+ 
+ static const char *find_pager(char *buf)
+ {
+--- a/e2fsck/unix.c
++++ b/e2fsck/unix.c
+@@ -612,7 +612,7 @@
+ 	return 0;
+ }
+ 
+-#define PATH_SET "PATH=/sbin"
++#define PATH_SET "PATH=/bin"
+ 
+ /*
+  * Make sure 0,1,2 file descriptors are open, so that we don't open
+--- a/misc/mke2fs.c
++++ b/misc/mke2fs.c
+@@ -843,7 +843,7 @@
+ 	return 1;
+ }
+ 
+-#define PATH_SET "PATH=/sbin"
++#define PATH_SET "PATH=/bin"
+ 
+ static void parse_extended_opts(struct ext2_super_block *param,
+ 				const char *opts)

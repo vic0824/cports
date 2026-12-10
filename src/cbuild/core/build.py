@@ -1,4 +1,5 @@
 from cbuild.core import chroot, logger, dependencies, profile, scanelf, paths
+from cbuild.core import layout
 from cbuild.core import template, update_check as uc, pkg as pkgm, errors
 from cbuild.util import flock
 from cbuild.apk import cli as apk, generate as apkgen, sign as asign
@@ -495,6 +496,7 @@ def invoke_install(pkg, step):
 
     run_pkg_func(pkg, "pre_install")
     run_pkg_func(pkg, "install")
+    layout.move_etc_dirs(pkg)
     run_pkg_func(pkg, "post_install")
 
     pkg.install_done = True

@@ -5,14 +5,20 @@ from cbuild.util import layout as _layout
 
 pkgname = "nonux-services"
 pkgver = "0.1.0"
-pkgrel = 0
+pkgrel = 2
 depends = [
     "chimerautils",
     "dinit",
     "dinit-chimera",
+    "e2fsprogs",
+    # /bin/modprobe, which the kernel runs (CONFIG_MODPROBE_PATH)
+    "kmod",
+    "lvm2",
+    "mdadm",
     "nyagetty",
     "sd-tools",
     "shadow",
+    "udev",
     "util-linux-mount",
 ]
 pkgdesc = "Nonux boot services"

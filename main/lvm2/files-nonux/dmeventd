@@ -1,0 +1,6 @@
+# dmeventd for the Nonux services: /bin, after the system is up (system,
+# from nonux-services) instead of Chimera's targets
+type = process
+command = /bin/dmeventd -f
+smooth-recovery = true
+depends-on: system

@@ -5,7 +5,7 @@ from cbuild.util import layout as _layout
 
 pkgname = "linux-nonux"
 pkgver = "6.18.62"
-pkgrel = 0
+pkgrel = 1
 archs = ["x86_64"]
 build_style = "linux_kernel"
 # SPLIT_DBG=0: no debug package; modules are stripped and System.map and

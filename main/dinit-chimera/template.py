@@ -101,8 +101,9 @@ if _layout.merged():
 
 
 def _nonux_helpers(self):
-    # internal programs of the package go to /lib/<package> (docs/hier.md)
-    hdir = self.destdir / "lib/dinit.d/early/helpers"
+    # internal programs of the package go to /lib/<package> (docs/hier.md);
+    # cbuild has already moved lib/dinit.d to etc/dinit.d (D-35)
+    hdir = self.destdir / "etc/dinit.d/early/helpers"
     self.install_dir("usr/lib/dinit-chimera")
     for f in sorted(hdir.iterdir()):
         self.mv(f, self.destdir / "usr/lib/dinit-chimera")

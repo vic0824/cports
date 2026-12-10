@@ -1,0 +1,5 @@
+# mdadm --monitor for the Nonux services: /bin, after the system is up
+# (system, from nonux-services) instead of Chimera's targets
+type = process
+command = /bin/mdadm --monitor --scan --syslog
+depends-on: system

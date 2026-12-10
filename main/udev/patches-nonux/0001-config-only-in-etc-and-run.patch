@@ -1,0 +1,58 @@
+Rules, hwdb and other configuration only in /etc and /run.
+
+Why it is needed: udev looks for its rules, hwdb sources and the other
+drop-in configuration (udev.conf.d, network .link files) in /etc, /run,
+/usr/local/lib and /usr/lib, an override cascade from /usr/lib to /etc,
+and for the compiled hwdb.bin in four places. Nonux has no /usr and puts
+the packages' rules and hwdb sources in /etc/udev/rules.d and
+/etc/udev/hwdb.d, like the other package defaults of D-18 (D-35): the
+cascade becomes /etc, then /run for rules generated at runtime, and
+hwdb.bin is only /etc/udev/hwdb.bin, where udev-hwdb update writes it.
+CONF_PATHS is systemd's shared definition, so the change applies to every
+drop-in directory of this build.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
+
+Upstream: not proposable, it targets the Nonux layout.
+
+--- a/src/basic/constants.h
++++ b/src/basic/constants.h
+@@ -60,15 +60,11 @@
+  * conf_files_list_nulstr() to implement drop-in directories for extending configuration files. */
+ #define CONF_PATHS_NULSTR(n)                    \
+         "/etc/" n "\0"                          \
+-        "/run/" n "\0"                          \
+-        "/usr/local/lib/" n "\0"                \
+-        "/usr/lib/" n "\0"
++        "/run/" n "\0"
+ 
+ #define CONF_PATHS(n)                           \
+         "/etc/" n,                              \
+-        "/run/" n,                              \
+-        "/usr/local/lib/" n,                    \
+-        "/usr/lib/" n
++        "/run/" n
+ 
+ #define CONF_PATHS_STRV(n)                      \
+         STRV_MAKE(CONF_PATHS(n))
+--- a/src/libsystemd/sd-hwdb/hwdb-internal.h
++++ b/src/libsystemd/sd-hwdb/hwdb-internal.h
+@@ -83,7 +83,4 @@
+ } _packed_;
+ 
+ #define hwdb_bin_paths                          \
+-        "/etc/systemd/hwdb/hwdb.bin\0"          \
+-        "/etc/udev/hwdb.bin\0"                  \
+-        "/usr/lib/systemd/hwdb/hwdb.bin\0"      \
+-        UDEVLIBEXECDIR "/hwdb.bin\0"
++        "/etc/udev/hwdb.bin\0"
+--- a/src/shared/hwdb-util.c
++++ b/src/shared/hwdb-util.c
+@@ -24,7 +24,6 @@
+ 
+ static const char* const conf_file_dirs[] = {
+         "/etc/udev/hwdb.d",
+-        UDEVLIBEXECDIR "/hwdb.d",
+         NULL
+ };
+ 

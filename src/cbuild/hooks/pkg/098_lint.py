@@ -169,8 +169,20 @@ def _has_etcfiles(pkg):
         return False
     if not layout.merged():
         return True
+
     # with no /usr, package defaults in these directories live in /etc
-    return any(f.name not in layout.ETC_DIRS for f in etc.iterdir())
+    def _other(d, rel):
+        for f in d.iterdir():
+            sub = f"{rel}{f.name}"
+            if not layout.etc_default(sub):
+                return True
+            if sub not in layout.ETC_DIRS and (
+                not f.is_dir() or _other(f, sub + "/")
+            ):
+                return True
+        return False
+
+    return _other(etc, "")
 
 
 def invoke(pkg):

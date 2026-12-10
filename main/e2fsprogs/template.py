@@ -1,3 +1,5 @@
+from cbuild.util import layout as _layout
+
 pkgname = "e2fsprogs"
 pkgver = "1.47.4"
 pkgrel = 0
@@ -14,10 +16,15 @@ configure_args = [
     "--disable-uuidd",
     "--disable-libuuid",
     "--disable-libblkid",
-    "--with-root-prefix=/usr",
     "e2fsprogs_cv_struct_st_flags=no",
     "MKDIR_P=mkdir -p",  # install-sh is buggy: it only creates one directory
 ]
+if _layout.merged():
+    # one prefix for everything (docs/hier.md); no udev rules: Chimera
+    # removes 64-ext4.rules, and 96-e2scrub.rules starts a systemd unit
+    configure_args += ["--with-root-prefix=", "--without-udev-rules-dir"]
+else:
+    configure_args += ["--with-root-prefix=/usr"]
 # breaks build entirely
 configure_gen = []
 make_install_args = ["-j1", "install-libs"]
@@ -44,6 +51,16 @@ def init_configure(self):
 
 
 def post_install(self):
+    if _layout.merged():
+        # e2scrub needs bash and LVM snapshots and is run by systemd or
+        # cron; e2initrd_helper is for an initramfs, which Nonux does
+        # not have (D-22)
+        for f in ["e2scrub", "e2scrub_all"]:
+            self.uninstall(f"usr/bin/{f}")
+            self.uninstall(f"usr/share/man/man8/{f}.8")
+        self.uninstall("etc/e2scrub.conf")
+        self.uninstall("usr/lib/e2initrd_helper")
+        return
     # prevents udisks automount
     self.uninstall("usr/lib/udev/rules.d/64-ext4.rules")
 
