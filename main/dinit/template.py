@@ -24,7 +24,6 @@ if _layout.merged():
         "--bindir=/bin",
         "--mandir=/share/man",
     ]
-make_check_args = ["check-igr"]  # additional target
 makedepends = ["libcap-devel"]
 pkgdesc = "Service manager and init system"
 license = "Apache-2.0"
@@ -34,6 +33,15 @@ sha256 = "911ed52b78ce4950824623d58826b88a839748e18ef837a234d50db6d83972e2"
 # hand-rolled configure scripts/makefiles lol
 tool_flags = {"CXXFLAGS": ["-fno-rtti"]}
 hardening = ["vis", "cfi"]
+
+
+def check(self):
+    # The integration tests (check-igr) wait on timers: run in the same make
+    # as the unit tests, they share the cores with the AddressSanitizer
+    # builds of those, and pseudo-cycle times out on a 4-core GitHub runner.
+    # Unit tests first, then the integration tests on their own.
+    self.make.check()
+    self.make.invoke("check-igr")
 
 
 def post_install(self):
