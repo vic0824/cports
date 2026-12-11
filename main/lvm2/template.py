@@ -2,7 +2,7 @@ from cbuild.util import layout as _layout
 
 pkgname = "lvm2"
 pkgver = "2.03.43"
-pkgrel = 0
+pkgrel = 1
 build_style = "gnu_configure"
 configure_args = [
     "--enable-editline",
@@ -120,6 +120,11 @@ def post_install(self):
         # Chimera's targets; lvmetad is gone since lvm2 2.03; no initramfs
         # (D-22)
         self.install_service(self.template_path / "files-nonux/dmeventd")
+        # lvm2 is optional (D-36): its own boot service, which fsck waits
+        # for through the storage.d directory of nonux-services
+        self.install_service(self.template_path / "files-nonux/lvm")
+        self.install_dir("usr/lib/dinit.d/storage.d")
+        self.install_link("usr/lib/dinit.d/storage.d/lvm", "../lvm")
         self.install_tmpfiles(self.files_path / "lvm2.conf")
         self.uninstall("usr/sbin")
         return
