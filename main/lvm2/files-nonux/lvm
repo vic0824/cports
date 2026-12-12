@@ -1,0 +1,11 @@
+# LVM volumes for the Nonux services (D-36: lvm2 is optional). udev
+# activates a volume group when its last physical volume appears (lvm2's
+# rules); this activates whatever is left, for example a group on a RAID
+# array started degraded by mdraid. Linked in storage.d, so the filesystems
+# are checked (fsck, from nonux-services) only after it.
+type = scripted
+command = /bin/vgchange --sysinit --activate ay
+depends-on: pseudofs
+depends-on: run
+waits-for: udev-settle
+waits-for: mdraid

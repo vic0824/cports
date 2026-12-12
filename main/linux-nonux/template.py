@@ -5,7 +5,7 @@ from cbuild.util import layout as _layout
 
 pkgname = "linux-nonux"
 pkgver = "6.18.62"
-pkgrel = 1
+pkgrel = 2
 archs = ["x86_64"]
 build_style = "linux_kernel"
 # SPLIT_DBG=0: no debug package; modules are stripped and System.map and
@@ -79,6 +79,31 @@ def configure(self):
         lines.append(want.get(name, line) if name else line)
     lines += [want[n] for n in want if n not in have]
     (self.cwd / "config-x86_64").write_text("\n".join(lines) + "\n")
+
+    # An option that becomes visible because of a change here (such as
+    # DM_INIT once BLK_DEV_DM=y) is not in Chimera's config: oldconfig would
+    # ask for it on a terminal and take its default without one, so the
+    # laptop and GitHub could differ. Kconfig lists such options; each one
+    # must be answered in files/nonux.config.
+    scratch = self.cwd / "nonux-newconfig"
+    scratch.mkdir()
+    (scratch / ".config").write_text("\n".join(lines) + "\n")
+    out = self.do(
+        "make",
+        "-s",
+        "ARCH=x86",
+        "LLVM=1",
+        f"O={scratch.name}",
+        "listnewconfig",
+        capture_output=True,
+    ).stdout.decode()
+    self.rm(scratch, recursive=True)
+    new = [ln for ln in out.splitlines() if ln.startswith("CONFIG_")]
+    if new:
+        self.error(
+            "Kconfig would ask about: " + ", ".join(new),
+            hint="set them in files/nonux.config",
+        )
 
     linux.configure(self, self.configure_args, env=self.configure_env)
 
