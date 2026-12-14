@@ -1,6 +1,6 @@
 pkgname = "apk-tools"
 pkgver = "3.0.11"
-pkgrel = 0
+pkgrel = 1
 build_style = "meson"
 configure_args = [
     "-Dlua=disabled",
@@ -15,7 +15,7 @@ hostmakedepends = [
     "pkgconf",
     "scdoc",
 ]
-makedepends = ["openssl3-devel", "zlib-ng-compat-devel"]
+makedepends = ["openssl4-devel", "zlib-ng-compat-devel"]
 pkgdesc = "Alpine package manager"
 license = "GPL-2.0-only"
 url = "http://git.alpinelinux.org/cgit/apk-tools"
@@ -30,7 +30,7 @@ if self.stage > 0:
         "linux-headers",
         "llvm-runtimes-devel-static",
         "musl-devel-static",
-        "openssl3-devel-static",
+        "openssl4-devel-static",
         "zlib-ng-compat-devel-static",
         "zstd-devel-static",
     ]
