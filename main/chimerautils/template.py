@@ -2,7 +2,7 @@ from cbuild.util import layout as _layout
 
 pkgname = "chimerautils"
 pkgver = "15.1.2"
-pkgrel = 1
+pkgrel = 2
 build_style = "meson"
 configure_args = [
     f"--libexecdir={_layout.path('lib/chimerautils')}",
@@ -16,7 +16,7 @@ makedepends = [
     "libxo-devel",
     "musl-bsd-headers",
     "ncurses-devel",
-    "openssl3-devel",
+    "openssl4-devel",
     "xz-devel",
     "zlib-ng-compat-devel",
 ]
