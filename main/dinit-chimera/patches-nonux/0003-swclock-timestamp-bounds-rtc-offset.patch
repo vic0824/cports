@@ -1,0 +1,49 @@
+swclock: a newer timestamp wins over the RTC and its saved offset.
+
+Why it is needed: swclock start looks at the saved RTC offset first and,
+if RTC + offset is newer than the current time, sets the clock to it and
+never reads the timestamp. After a flat clock battery the RTC restarts
+from its epoch (2000 or so), RTC + offset is still newer than the kernel's
+time (also from the RTC), and the clock is left years behind although
+the timestamp saved at the last shutdown is right. The offset
+file exists whenever the system clock was a second ahead of the RTC at
+shutdown, which is common. Now the newer of the two is used.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
+
+Upstream: proposable to dinit-chimera as is.
+
+--- a/early/helpers/swclock.cc
++++ b/early/helpers/swclock.cc
+@@ -185,23 +185,23 @@
+         goto regular_set;
+     }
+ 
+-    /* set it in place of the timestamp */
++    /* set it in place of the timestamp, unless the timestamp is newer */
+     tv.tv_sec = (time_t)rtc_epoch;
+-    goto do_set;
+ 
+ regular_set:
+-    /* no or bogus timestamp */
+-    if (stat_reg(dfd, TS_FILE, &st) < 0) {
+-        return 0;
++    /* the timestamp also bounds the rtc-based time: an rtc that lost its
++     * value (flat battery) restarts from its epoch, and the offset saved
++     * for a running rtc then gives a time far in the past
++     */
++    if ((stat_reg(dfd, TS_FILE, &st) == 0) && (st.st_atime > tv.tv_sec)) {
++        tv.tv_sec = st.st_atime;
+     }
+ 
+-    tv.tv_sec = st.st_atime;
+-    /* timestamp is older than we have right now */
++    /* neither is newer than what we have right now */
+     if (tv.tv_sec < curt) {
+         return 0;
+     }
+ 
+-do_set:
+     /* set it */
+     if (settimeofday(&tv, nullptr) < 0) {
+         err(1, "settimeofday");

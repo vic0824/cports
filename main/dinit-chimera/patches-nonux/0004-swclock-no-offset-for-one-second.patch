@@ -1,0 +1,30 @@
+swclock: no RTC offset for a one-second difference.
+
+Why it is needed: swclock stop saves the system time's lead over the RTC
+as an offset, which the next start adds to the RTC. The RTC counts whole
+seconds and the system clock does not, so right after the RTC was set
+from the system time (hwclock stop, or the kernel's hctosys at boot) the
+system can still be up to one second ahead. Saving that second makes the
+clock gain a second at every boot. A real drift of the RTC is larger than
+its resolution.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
+
+Upstream: proposable to dinit-chimera as is.
+
+--- a/early/helpers/swclock.cc
++++ b/early/helpers/swclock.cc
+@@ -248,8 +248,11 @@
+     }
+ 
+     /* diff it against current time */
+-    if ((unsigned long long)curt <= epoch) {
+-        /* do not save zero or negative offset; it means the rtc is updating */
++    if ((unsigned long long)curt <= (epoch + 1)) {
++        /* do not save zero or negative offset; it means the rtc is updating;
++         * one second is only the rtc's whole-second resolution (it was just
++         * written from the system time), not an rtc that stopped
++         */
+         goto regular_save;
+     }
+ 
