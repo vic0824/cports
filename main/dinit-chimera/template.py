@@ -2,7 +2,7 @@ from cbuild.util import layout as _layout
 
 pkgname = "dinit-chimera"
 pkgver = "0.99.25"
-pkgrel = 0
+pkgrel = 1
 build_style = "meson"
 configure_args = [
     "-Ddefault-path-env=/usr/bin",
