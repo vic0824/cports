@@ -9,6 +9,10 @@ default PATH for users and root (/usr/local/bin, /usr/bin, /sbin, ...),
 /usr/share/locale (include/nls.h). The fs helper search path is a meson
 option, set in the template.
 
+Since D-38 (16 December 2026) base-files ships os-release only in /etc, so
+the /lib fallback finds nothing; it stays harmless and is kept to avoid
+a rebuild.
+
 Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
 
 Upstream: not proposable, it targets the Nonux layout.
