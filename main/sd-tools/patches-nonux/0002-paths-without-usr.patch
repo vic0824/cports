@@ -15,6 +15,10 @@ What changes: these become /lib/os-release, nothing, /bin/nologin,
 recognises in existing entries keeps its /usr paths: it only reads them.
 The sysusers test expects /bin/nologin.
 
+Since D-38 (16 December 2026) base-files ships os-release only in /etc, so
+the /lib fallback finds nothing; it stays harmless and is kept to avoid
+a rebuild.
+
 Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory), after
 the Chimera patches.
 
