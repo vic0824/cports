@@ -1,6 +1,6 @@
 pkgname = "base-files"
 pkgver = "0.2"
-pkgrel = 1
+pkgrel = 2
 _netbase_ver = "6.5"
 replaces = ["dinit-chimera<0.99.11-r2", "gcompat<1.1.0-r2"]
 # highest priority dir owner
@@ -195,7 +195,15 @@ def _install_nonux(self):
 
     # Users and tmpfiles; the .d directories are in /etc (D-18)
     self.install_sysusers(fp / "sysusers.conf")
-    self.install_tmpfiles(_nonux_text(self, fp / "tmpfiles.conf"))
+    # os-release and chimera-release are real files in /etc (below), so
+    # no boot links to them
+    self.install_tmpfiles(
+        _nonux_text(
+            self,
+            fp / "tmpfiles.conf",
+            drop=["/etc/os-release", "/etc/chimera-release"],
+        )
+    )
     self.install_tmpfiles(
         _nonux_text(self, fp / "tmp.conf", drop=["/var/tmp"]), name="tmp"
     )
@@ -211,10 +219,13 @@ def _install_nonux(self):
     for f in [
         "fstab",
         "hosts",
-        "issue",
         "nsswitch.conf",
     ]:
         self.install_file(fp / "share" / f, "share/base-files")
+    # the login banner names Nonux
+    self.install_file(
+        self.template_path / "files-nonux/issue", "share/base-files"
+    )
     self.install_file(
         _nonux_text(
             self,
@@ -232,12 +243,12 @@ def _install_nonux(self):
     # login.defs)
     self.install_file(fp / "share/securetty", "etc", mode=0o600)
 
-    # Files that should not be changed
-    for f in [
-        "chimera-release",
-        "os-release",
-    ]:
-        self.install_file(fp / "lib" / f, "lib")
+    # Files that should not be changed: one real file each, only in /etc
+    # (no /lib copy behind an /etc link, as for D-18 and H-8). os-release
+    # names Nonux and is ID_LIKE chimera; chimera-release stays because
+    # cmake's GNUInstallDirs reads it to pick lib instead of lib64.
+    self.install_file(self.template_path / "files-nonux/os-release", "etc")
+    self.install_file(fp / "lib/chimera-release", "etc")
 
     # Systemwide profile snippets: a single place, /etc/profile.d
     for f in (fp / "profile.d").glob("*.sh"):
@@ -249,7 +260,17 @@ def _install_nonux(self):
     for f in (fp / "licenses").iterdir():
         self.install_file(f, "share/licenses")
 
-    self.install_bin(fp / "lsb_release")
+    self.install_bin(
+        _nonux_text(
+            self,
+            fp / "lsb_release",
+            subst=[
+                ('"Chimera Linux"', '"Nonux"'),
+                ('"Chimera"', '"Nonux"'),
+                ('"chimera"', '"nonux"'),
+            ],
+        )
+    )
 
     # files from debian netbase
     for f in [

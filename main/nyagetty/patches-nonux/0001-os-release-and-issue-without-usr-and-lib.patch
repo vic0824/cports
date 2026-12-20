@@ -6,6 +6,10 @@ docs/hier.md). For the issue file it falls back from /etc and /run to
 <libdir>/issue and <libdir>/issue.d, which with the Nonux prefix is /lib:
 a "defaults in lib, overrides in etc" cascade that Nonux removes (D-18).
 
+Since D-38 (16 December 2026) base-files ships os-release only in /etc, so
+the /lib fallback finds nothing; it stays harmless and is kept to avoid
+a rebuild.
+
 Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
 
 Upstream: not proposable, it targets the Nonux layout.
