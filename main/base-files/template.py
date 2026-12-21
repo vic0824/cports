@@ -254,10 +254,7 @@ def _install_nonux(self):
         self.install_file(f, "etc/profile.d")
 
     # Install common licenses
-    self.install_dir("share/licenses")
-
-    for f in (fp / "licenses").iterdir():
-        self.install_file(f, "share/licenses")
+    self.install_files(fp / "licenses", "share/licenses", name="base-files")
 
     self.install_bin(
         _nonux_text(
