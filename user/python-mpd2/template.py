@@ -1,6 +1,6 @@
 pkgname = "python-mpd2"
 pkgver = "3.1.2"
-pkgrel = 1
+pkgrel = 2
 build_style = "python_pep517"
 hostmakedepends = [
     "python-build",
@@ -15,7 +15,3 @@ source = f"{url}/archive/v{pkgver}.tar.gz"
 sha256 = "8db24c423381625d6ae91aeb19de668e8d0c2a55f2f4c6b19b7775f4323d9123"
 # skip tests
 options = ["!check"]
-
-
-def post_install(self):
-    self.install_license("LICENSE.txt")

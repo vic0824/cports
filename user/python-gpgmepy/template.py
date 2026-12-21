@@ -1,6 +1,6 @@
 pkgname = "python-gpgmepy"
 pkgver = "2.0.0"
-pkgrel = 1
+pkgrel = 2
 build_style = "python_pep517"
 hostmakedepends = [
     "automake",
@@ -27,7 +27,7 @@ def configure(self):
 
 
 def check(self):
-    libn = list((self.cwd / "build").glob("lib.*"))[0].name
+    libn = next((self.cwd / "build").glob("lib.*")).name
     self.do(
         "make",
         "-C",

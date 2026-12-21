@@ -1,6 +1,6 @@
 pkgname = "forgejo"
-pkgver = "17.0.1"
-pkgrel = 0
+pkgver = "17.0.4"
+pkgrel = 1
 build_style = "makefile"
 make_build_target = "all"
 make_check_target = "test-backend"
@@ -8,16 +8,22 @@ make_use_env = True
 hostmakedepends = ["go", "nodejs"]
 makedepends = ["dinit-chimera", "linux-pam-devel", "sqlite-devel"]
 depends = ["git", "git-lfs"]
+checkdepends = ["bash", *depends]
 pkgdesc = "Git forge"
 license = "MIT AND GPL-3.0-or-later"
 url = "https://forgejo.org"
 source = f"https://codeberg.org/forgejo/forgejo/archive/v{pkgver}.tar.gz"
-sha256 = "1fd4d883b90d3c5ee273943eec4f2484ea6a70dcc53ba0e25e6334d15028c426"
+sha256 = "b84b87d2ec503a0145333c4ea22e0ed1878ed63001bf9273c2f6bd435bd7ba56"
+hardening = []
 # check takes quite a bit
 options = ["!check", "!cross"]
 
-if self.profile.arch == "riscv64":
-    broken = "runs out of memory on builder"
+match self.profile.arch:
+    case "riscv64":
+        broken = "runs out of memory on builder"
+    case "ppc64le" | "ppc64":
+        # https://github.com/golang/go/issues/82324
+        hardening += ["!pie"]
 
 
 def prepare(self):

@@ -117,10 +117,9 @@ def install(self):
         self.install_file(f, "usr/lib/profile.d")
 
     # Install common licenses
-    self.install_dir("usr/share/licenses")
-
-    for f in (self.files_path / "licenses").iterdir():
-        self.install_file(f, "usr/share/licenses")
+    self.install_files(
+        self.files_path / "licenses", "usr/share/licenses", name="base-files"
+    )
 
     self.install_bin(self.files_path / "lsb_release")
 

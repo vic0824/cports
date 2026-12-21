@@ -146,13 +146,14 @@ def register_hooks():
                     logger.get().out(
                         f"\f[red]Hook '{stepn}/{f.stem}' does not have an entry point."
                     )
-                    raise Exception()
+                    return False
                 if hasattr(modh, "redir_log"):
                     do_redir = modh.redir_log()
                 else:
                     do_redir = True
                 harr.append((modh.invoke, f.stem, do_redir))
             harr.sort(key=lambda v: v[1])
+    return True
 
 
 def _restricted_importer(name, globals=None, locals=None, fromlist=(), level=0):
@@ -461,9 +462,9 @@ def _split_auto(pkg, done):
             continue
         rec = False
         if len(pkg.file_modes[k]) == 4:
-            uname, gname, fmode, rec = pkg.file_modes[k]
+            _, _, fmode, rec = pkg.file_modes[k]
         else:
-            uname, gname, fmode = pkg.file_modes[k]
+            _, _, fmode = pkg.file_modes[k]
         (pkg.destdir / k[1:]).mkdir(parents=rec, exist_ok=True, mode=fmode)
 
 
@@ -516,24 +517,6 @@ def invoke_install(pkg, step):
     _split_auto(pkg, False)
 
     install_done.touch()
-
-
-def _invoke_prepkg(pkg):
-    p = pkg.rparent.profile
-    crossb = p.arch if p.cross else ""
-    prepkg_done = pkg.statedir / f"{pkg.pkgname}_{crossb}_prepkg_done"
-
-    if prepkg_done.is_file() and not pkg.rparent.force_mode:
-        return
-
-    call_pkg_hooks(pkg, "pkg")
-
-    prepkg_done.touch()
-
-
-def invoke_prepkg(pkg):
-    for sp in pkg.subpkg_all:
-        _invoke_prepkg(sp)
 
 
 def build(
@@ -807,7 +790,8 @@ def _build_locked(
         return
 
     pkg.current_phase = "pkg"
-    invoke_prepkg(pkg)
+    for sp in pkg.subpkg_all:
+        call_pkg_hooks(sp, "pkg")
 
     pkg._stage = {}
 
@@ -824,9 +808,7 @@ def _build_locked(
         # make it all phony targets
         mkf.write(f".PHONY: gen {' '.join(tgts)}\n\n")
         # central rule for all packages
-        mkf.write(
-            f"gen: {' '.join(map(lambda v: v.pkgname, pkg.subpkg_all))}\n"
-        )
+        mkf.write(f"gen: {' '.join([v.pkgname for v in pkg.subpkg_all])}\n")
         mkf.close()
         pkg.log("generating packages...")
         mkcmd = [

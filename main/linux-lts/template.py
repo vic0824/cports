@@ -1,13 +1,11 @@
 # update linux-lts-zfs-bin when bumping
 pkgname = "linux-lts"
-pkgver = "6.18.62"
+pkgver = "6.18.68"
 pkgrel = 0
 archs = [
     "aarch64",
     "loongarch64",
     "ppc64le",
-    "ppc64",
-    "ppc",
     "riscv64",
     "x86_64",
 ]
@@ -22,7 +20,7 @@ pkgdesc = f"Linux kernel {pkgver[0 : pkgver.rfind('.')]}.x"
 license = "GPL-2.0-only"
 url = "https://kernel.org"
 source = f"https://cdn.kernel.org/pub/linux/kernel/v{pkgver[0]}.x/linux-{pkgver}.tar.xz"
-sha256 = "490a7aedf1b355c565d3a6c05333ccccb5da82064eca46b590448a7099d7d651"
+sha256 = "9d7f704852de64d324b3583de3c639762895dfb4a00ef788a7109ac6591e340b"
 # no meaningful checking to be done
 options = [
     "!ci",

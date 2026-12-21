@@ -615,7 +615,8 @@ def short_traceback(e, log):
             # for bwrap commands, skip all the pointless parts of the cmdline
             fcmd = []
             in_bwrap = False
-            for ce in map(lambda v: str(v), e.cmd):
+            for v in e.cmd:
+                ce = str(v)
                 if ce == "bwrap":
                     in_bwrap = True
                     fcmd += ["bwrap", "..."]
@@ -1229,7 +1230,7 @@ def do_prune_sources(tgt):
             )
             exist.add(f"{tp.pkgname}-{tp.pkgver}")
         except errors.PackageException:
-            return None
+            return
 
     logger.get().out("Reading templates...")
     for tmpln in tmpls:
@@ -1347,12 +1348,7 @@ def do_relink_subpkgs(tgt):
     # erase all symlinks first if parsing all
     for d in cats:
         for el in (ddir / d).iterdir():
-            if el.name == ".parent" and el.is_symlink():
-                continue
             if el.is_symlink():
-                if el.name == ".parent":
-                    continue
-                # symlink, erase
                 el.unlink()
             elif el.is_dir():
                 if not (el / "template.py").is_file():
@@ -1376,7 +1372,14 @@ def do_relink_subpkgs(tgt):
     # recreate symlinks
     for pn, pv in links.items():
         repo, jpn = pn.split("/")
-        for sn in pv:
+        for sb, sa in pv:
+            # construct the name
+            if sb:
+                sn = f"{jpn}-{sb}"
+            else:
+                sn = jpn
+            if sa:
+                sn = f"{sa.removeprefix('!')}-{sn}-default"
             fp = ddir / repo / sn
             if fp.exists():
                 if not fp.is_symlink():
@@ -1665,14 +1668,15 @@ def do_print_build_deps(tgt):
     print(" ".join(sorted(set(mdeps))))
 
 
-def do_update_check(tgt):
+def do_update_check(tgt, dump_json=False):
+    import json
+
     from cbuild.core import update_check, template, chroot
 
     namelen = 0
-    verlen = 0
 
     def _do_readpkg(pkgn):
-        nonlocal namelen, verlen
+        nonlocal namelen
 
         tmpl = template.Template(
             pkgn,
@@ -1686,7 +1690,6 @@ def do_update_check(tgt):
             target="lint",
         )
 
-        verlen = max(len(tmpl.pkgver), verlen)
         namelen = max(len(tmpl.full_pkgname), namelen)
 
         return tmpl
@@ -1715,12 +1718,6 @@ def do_update_check(tgt):
     for pkg in pkgs:
         tmpls.append(_do_readpkg(pkg))
 
-    if len(tmpls) == 1:
-        cv = update_check.update_check(tmpls[0], opt_verbose)
-        for pv, nv in cv:
-            _print_upd(tmpls[0].full_pkgname, pv, nv)
-        return
-
     stmpls = sorted(
         tmpls,
         key=lambda tmpl: (
@@ -1728,11 +1725,22 @@ def do_update_check(tgt):
             tmpl.pkgname,
         ),
     )
+
+    if dump_json:
+        tmplret = []
+        for tmpl in stmpls:
+            cv, err = update_check.update_check(tmpl, opt_verbose, True)
+            tmplret.append(
+                [tmpl.full_pkgname, tmpl.pkgver, cv or [], err or []]
+            )
+        print(json.dumps(tmplret))
+        return
+
     for tmpl in stmpls:
         cv = update_check.update_check(tmpl, opt_verbose)
         # now we can actually print the versions
-        for pv, nv in cv:
-            _print_upd(tmpl.full_pkgname, pv, nv)
+        for nv in cv:
+            _print_upd(tmpl.full_pkgname, tmpl.pkgver, nv)
 
 
 def do_dump(tgt):
@@ -1798,7 +1806,7 @@ def do_print_mismatched(tgt):
 
 
 def do_print_broken(tgt):
-    pl, skipmap = _get_unbuilt(False, True)
+    _, skipmap = _get_unbuilt(False, True)
 
     for pkgn, pkgr in skipmap.items():
         print(f"{pkgn}: {pkgr}")
@@ -2254,10 +2262,10 @@ def _collect_blist(pkgs):
         # status files
         if pkg.startswith("status:"):
             if pkg == "status:unbuilt":
-                rpkgs += list(map(lambda v: v[0], _get_unbuilt()))
+                rpkgs += [v[0] for v in _get_unbuilt()]
                 continue
             if pkg == "status:outdated":
-                rpkgs += list(map(lambda v: v[0], _get_unbuilt(True)))
+                rpkgs += [v[0] for v in _get_unbuilt(True)]
                 continue
             with open(pkg.removeprefix("status:")) as inf:
                 rpkgs += _collect_status(inf)
@@ -2560,7 +2568,7 @@ def do_commit(tgt):
         raise errors.CbuildException("failed to resolve git changes")
 
     # mew mew
-    cats = list(map(lambda v: f"{v}/", opt_allowcat.strip().split()))
+    cats = [f"{v}/" for v in opt_allowcat.strip().split()]
 
     chtmpls = {}
 
@@ -2662,7 +2670,7 @@ def do_commit(tgt):
 
     # commit in topologically sorted order where possible, for that
     # we need a sorted list of templates (reuse the bulk build code)
-    itmpls = list(map(lambda v: v[0].full_pkgname, tmplos))
+    itmpls = [v[0].full_pkgname for v in tmplos]
     stmpls = []
     sout = open(os.devnull, "w")
     _bulkpkg(itmpls, sout, stmpls, False, False)
@@ -3179,7 +3187,6 @@ def do_compare(tgt):
             return False
         # now dump the information
         for cp in pathlist:
-            a, b = pathmap[cp]
             _compare_path(*pathmap[cp])
         return True
 
@@ -3366,7 +3373,11 @@ command_handlers = {
         check_unstage,
         "Try unstaging local packages against remote repositories",
     ),
-    "update-check": (do_update_check, "Check a template for upstream updates"),
+    "update-check": (do_update_check, "Check templates for upstream updates"),
+    "update-check-json": (
+        lambda cmd: do_update_check(cmd, True),
+        "Check templates for upstream updates in JSON format",
+    ),
     "zap": (do_zap, "Remove the bldroot"),
     "interactive": (do_interactive, "Enter interactive prompt"),
 }
@@ -3397,12 +3408,14 @@ def fire_cmd():
         # if aliased, get the rel name
         if alias_map:
             cmd = alias_map.get(cmd, fallback=cmd)
-        if cmd in command_handlers:
-            retcode = command_handlers[cmd][0](cmd)
-        else:
-            logger.get().out(f"\f[red]cbuild: invalid target {cmd}")
-            sys.exit(1)
-        return None
+        for sc in cmd.split():
+            if sc in command_handlers:
+                retcode = command_handlers[sc][0](sc)
+                if retcode:
+                    break
+            else:
+                logger.get().out(f"\f[red]cbuild: invalid target {sc}")
+                sys.exit(1)
 
     ret, failed = pkg_run_exc(bodyf)
 
@@ -3485,10 +3498,12 @@ def fire():
         )
         sys.exit(1)
 
-    build.register_hooks()
+    if not build.register_hooks():
+        sys.exit(1)
+
     template.register_cats(opt_allowcat.strip().split())
 
-    ret, failed, retcode = fire_cmd()
+    _, failed, retcode = fire_cmd()
 
     if failed:
         sys.exit(1)

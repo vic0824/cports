@@ -1,5 +1,5 @@
 pkgname = "haproxy"
-pkgver = "3.4.6"
+pkgver = "3.4.10"
 pkgrel = 0
 build_style = "makefile"
 make_build_args = [
@@ -28,7 +28,7 @@ makedepends = [
     "dinit-chimera",
     "linux-headers",
     "lua5.5-devel",
-    "openssl3-devel",
+    "openssl4-devel",
     "pcre2-devel",
     "zlib-ng-compat-devel",
 ]
@@ -38,7 +38,7 @@ url = "https://www.haproxy.org"
 source = (
     f"{url}/download/{pkgver[: pkgver.rfind('.')]}/src/haproxy-{pkgver}.tar.gz"
 )
-sha256 = "791e1815f8af6e8b850a227a9a0a190f3d3478c9e8d38a0f51c98b7f4bfe368b"
+sha256 = "ee156db85b0fb409453ba8aa0bcca2330dfede50e855e64a562dae4d35f17d06"
 # builds successfully but fails to run if enabled
 hardening = ["!vis", "!cfi", "!int"]
 # hard depends on vtest which doesn't have releases

@@ -3,7 +3,7 @@ from cbuild.util import layout as _layout
 pkgname = "zstd"
 pkgver = "1.6.0"
 pkgrel = 0
-hostmakedepends = ["pkgconf"]
+hostmakedepends = ["pkgconf-lite"]
 makedepends = ["lz4-devel", "xz-devel", "zlib-ng-compat-devel"]
 checkdepends = ["file"]
 renames = ["libzstd"]

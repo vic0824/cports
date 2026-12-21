@@ -1,6 +1,6 @@
 pkgname = "ansible-core"
-pkgver = "2.21.0"
-pkgrel = 0
+pkgver = "2.22.1"
+pkgrel = 1
 build_style = "python_pep517"
 hostmakedepends = [
     "python-build",
@@ -32,7 +32,7 @@ url = "https://ansible.com"
 source = (
     f"https://github.com/ansible/ansible/archive/refs/tags/v{pkgver}.tar.gz"
 )
-sha256 = "edabd2768625a0b5a0695b87c060596a16578d2d9c82c9e470f277da65b8f669"
+sha256 = "2e3d495a9334806ddaefb4e9e57a2e28c8a380282e2fc96c5bbf46db09aa9183"
 
 
 def check(self):

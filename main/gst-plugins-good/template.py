@@ -1,6 +1,6 @@
 pkgname = "gst-plugins-good"
 pkgver = "1.28.8"
-pkgrel = 0
+pkgrel = 2
 build_style = "meson"
 configure_args = [
     "--auto-features=enabled",
@@ -57,6 +57,7 @@ makedepends = [
     "libvpx-devel",
     "libxml2-devel",
     "mpg123-devel",
+    "openssl4-devel",
     "orc-devel",
     "pipewire-jack-devel",
     "qt6-qtbase-private-devel",  # qrhi_p.h

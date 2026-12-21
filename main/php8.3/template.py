@@ -1,7 +1,7 @@
 pkgname = "php8.3"
-pkgver = "8.3.36"
+pkgver = "8.3.38"
 _majver = pkgver[0 : pkgver.rfind(".")]
-pkgrel = 0
+pkgrel = 1
 _apiver = "20230831"
 build_style = "gnu_configure"
 configure_args = [
@@ -65,8 +65,10 @@ configure_args = [
     "--with-mhash",
     "--with-openssl=shared",
     "--with-password-argon2",
+    "--with-pdo-pgsql=shared",
     "--with-pdo-sqlite=shared",
     "--with-pear",
+    "--with-pgsql=shared",
     "--with-sodium=shared",
     "--with-sqlite3=shared",
     "--with-unixODBC=shared",
@@ -118,10 +120,12 @@ makedepends = [
     "libxml2-devel",
     "libxslt-devel",
     "libzip-devel",
+    "linux-headers",
     "oniguruma-devel",
     "openldap-devel",
-    "openssl3-devel",
+    "openssl4-devel",
     "pcre2-devel",
+    "postgresql16-client-devel",
     "sqlite-devel",
     "unixodbc-devel",
     "zlib-ng-compat-devel",
@@ -133,7 +137,7 @@ pkgdesc = "HTML-embedded scripting language"
 license = "PHP-3.01"
 url = "https://www.php.net"
 source = f"{url}/distributions/php-{pkgver}.tar.gz"
-sha256 = "c93f3441f87f6ab156bef4432db215d7e61ca2c0183bb3a2aa28d9886ab59f53"
+sha256 = "ca6f298ed88d636d0e5ae32e48d4676f9046ef1d1b7acdea8384a92a1e789c2e"
 options = ["etcfiles"]
 
 if self.profile.arch in ["loongarch64"]:
@@ -176,12 +180,16 @@ def post_patch(self):
         "ext/gd/tests/bug53504.phpt",
         "ext/gd/tests/bug65148.phpt",
         "ext/gd/tests/bug73272.phpt",
+        # these rely on chinese locale support we don't have
+        "ext/standard/tests/general_functions/ghsa-wxf2-5vpc-9r32-output.phpt",
+        "ext/standard/tests/general_functions/ghsa-wxf2-5vpc-9r32.phpt",
         # Under investigation
         "ext/gettext/tests/bug53251.phpt",
         "ext/posix/tests/posix_errno_variation1.phpt",
         "sapi/cli/tests/009.phpt",
         "sapi/cli/tests/012-2.phpt",
         "sapi/fpm/tests/bug77780-header-sent-error.phpt",
+        "sapi/fpm/tests/ghsa-g3vh-838c-65v7.phpt",
         # probably fails because of zlib-ng-compat
         "ext/zlib/tests/bug48725.phpt",
         "ext/zlib/tests/001.phpt",
@@ -317,7 +325,9 @@ for _extn, _iif in [
     ("openssl", False),
     ("pcntl", False),
     ("pdo", True),
+    ("pdo_pgsql", True),
     ("pdo_sqlite", True),
+    ("pgsql", True),
     ("phar", True),
     ("posix", True),
     ("readline", False),

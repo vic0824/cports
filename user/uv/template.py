@@ -1,6 +1,6 @@
 pkgname = "uv"
-pkgver = "0.13.8"
-pkgrel = 0
+pkgver = "0.14.0"
+pkgrel = 1
 build_style = "python_pep517"
 hostmakedepends = [
     "cargo-auditable",
@@ -18,7 +18,7 @@ pkgdesc = "Python package installer"
 license = "Apache-2.0 OR MIT"
 url = "https://github.com/astral-sh/uv"
 source = f"{url}/archive/refs/tags/{pkgver}.tar.gz"
-sha256 = "53744fdb07f37e99e393e3247087dfbcda04340837fc83b2ae8e7326261399ad"
+sha256 = "7104c5c72c4d820f0f17827185eeae6e49130c734ee216d57f9dac8366ec0d45"
 # too many of them need net
 # completions with host bin
 options = ["!check", "!cross"]
@@ -32,7 +32,7 @@ def prepare(self):
 
     cargo.Cargo(self).vendor()
 
-    cargo.clear_vendor_checksums(self, "aws-lc-sys-0.44.0")
+    cargo.clear_vendor_checksums(self, "aws-lc-sys-0.47.0")
     cargo.clear_vendor_checksums(self, "linux-raw-sys-0.12.1")
 
 

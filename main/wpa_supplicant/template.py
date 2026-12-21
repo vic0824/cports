@@ -1,5 +1,5 @@
 pkgname = "wpa_supplicant"
-pkgver = "2.12"
+pkgver = "2.12.2"
 pkgrel = 0
 build_wrksrc = pkgname
 build_style = "makefile"
@@ -11,14 +11,14 @@ makedepends = [
     "libedit-readline-devel",
     "libnl-devel",
     "linux-headers",
-    "openssl3-devel",
+    "openssl4-devel",
     "pcsc-lite-devel",
 ]
 pkgdesc = "WPA/WPA2/IEEE 802.1X Supplicant"
 license = "BSD-3-Clause"
 url = "http://w1.fi/wpa_supplicant"
 source = f"http://w1.fi/releases/wpa_supplicant-{pkgver}.tar.gz"
-sha256 = "08e23937e16d0155e55cab2b51f51fbe10d80a1aa91c4e15442645059b737ef6"
+sha256 = "69355cba5418b1beefbb0ab1dee8516ad863b19abab942b22535b6cd113012c5"
 # no test suite?
 options = ["etcfiles", "!check"]
 

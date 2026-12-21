@@ -1,6 +1,6 @@
 pkgname = "openjdk25"
 pkgver = "25.0.5.1_p2"
-pkgrel = 0
+pkgrel = 1
 _majver = pkgver.split(".")[0]
 _fver = pkgver.split("_")[0]
 _bver = pkgver.split("_p")[-1]
@@ -38,7 +38,6 @@ hostmakedepends = [
     "file",
     "libtool",
     "linux-headers",
-    "openssl3",
     "pkgconf",
     "zip",
     "zlib-ng-compat-devel",

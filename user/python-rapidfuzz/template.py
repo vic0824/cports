@@ -1,6 +1,6 @@
 pkgname = "python-rapidfuzz"
-pkgver = "3.14.6"
-pkgrel = 0
+pkgver = "4.0.1"
+pkgrel = 1
 build_style = "python_pep517"
 make_build_env = {"RAPIDFUZZ_BUILD_EXTENSION": "1"}
 hostmakedepends = [
@@ -16,7 +16,7 @@ pkgdesc = "Rapid fuzzy string matching in Python using various string metrics"
 license = "MIT"
 url = "https://github.com/rapidfuzz/RapidFuzz"
 source = f"$(PYPI_SITE)/r/rapidfuzz/rapidfuzz-{pkgver}.tar.gz"
-sha256 = "e13a8160d017b499ec7a2fa9d0ce1ae2e7377080815785819f966fb235d4eb60"
+sha256 = "e8605966c19d216f498e28e8f52ff9f9446dfb2df75666869bf5a8140d50216a"
 # python_pep517 doesn't pass a CMake toolchain to scikit-build-core
 options = ["!cross"]
 

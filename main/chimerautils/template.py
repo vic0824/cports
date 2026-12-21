@@ -2,7 +2,7 @@ from cbuild.util import layout as _layout
 
 pkgname = "chimerautils"
 pkgver = "15.1.2"
-pkgrel = 2
+pkgrel = 3
 build_style = "meson"
 configure_args = [
     f"--libexecdir={_layout.path('lib/chimerautils')}",

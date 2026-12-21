@@ -1,6 +1,6 @@
 pkgname = "blender"
-pkgver = "5.1.2"
-pkgrel = 5
+pkgver = "5.3.1"
+pkgrel = 1
 build_style = "cmake"
 configure_args = [
     "-DCMAKE_BUILD_TYPE=Release",
@@ -17,11 +17,9 @@ configure_args = [
     "-DWITH_PYTHON_INSTALL_NUMPY=OFF",
     "-DWITH_PYTHON_INSTALL_REQUESTS=OFF",
     "-DWITH_PYTHON_INSTALL_ZSTANDARD=OFF",
-    "-DWITH_SYSTEM_EIGEN3=ON",
     "-DWITH_SYSTEM_GFLAGS=ON",
     "-DWITH_SYSTEM_GLOG=ON",
     "-DWITH_SYSTEM_FREETYPE=ON",
-    "-DWITH_SYSTEM_LZO=ON",
 ]
 hostmakedepends = [
     "cmake",
@@ -34,7 +32,6 @@ makedepends = [
     "alembic-devel",
     "boost-devel",
     "ceres-devel",
-    "eigen",
     "ffmpeg-devel",
     "fftw-devel",
     "fmt-devel",
@@ -59,6 +56,7 @@ makedepends = [
     "openjpeg-devel",
     "openshadinglanguage-devel",
     "opensubdiv-devel",
+    "opentimelineio-devel",
     "openvdb-devel",
     "pipewire-devel",
     "pipewire-jack-devel",
@@ -66,7 +64,9 @@ makedepends = [
     "pugixml-devel",
     "python-devel",
     "python-numpy-devel",
+    "rubberband-devel",
     "shaderc-devel",
+    "spirv-headers",
     "vulkan-loader-devel",
     "wayland-devel",
     "wayland-protocols",
@@ -81,7 +81,7 @@ pkgdesc = "3D creation suite"
 license = "GPL-2.0-or-later"
 url = "https://www.blender.org"
 source = f"https://download.blender.org/source/blender-{pkgver}.tar.xz"
-sha256 = "aedfd030231979b629b18049d93b92fd2794952ca0cf39ebde54e84438bed05a"
+sha256 = "784779a55687f1aeefecf5505c53fb4dc33825835f8423893cca60100b454b4d"
 tool_flags = {
     "CFLAGS": ["-D_GNU_SOURCE"],
     # guilty until proven innocent
@@ -108,12 +108,11 @@ if self.profile.arch in ["aarch64", "x86_64"]:
         "embree-devel",
         "openpgl-devel",
     ]
-    configure_args += ["-DWITH_CYCLES_EMBREE=ON", "-DWITH_PATH_GUIDING=ON"]
+    configure_args += ["-DWITH_EMBREE=ON"]
 else:
     configure_args += [
         "-DWITH_CYCLES=OFF",
-        "-DWITH_CYCLES_EMBREE=OFF",
-        "-DWITH_PATH_GUIDING=OFF",
+        "-DWITH_EMBREE=OFF",
     ]
 
 
@@ -123,16 +122,5 @@ def init_configure(self):
 
 def post_install(self):
     from cbuild.util import python
-
-    # we don't allow elfs in usr/share, but this solib is loaded from
-    # this location as it's relative to the io_scene_gltf2 module path
-    draco_path = f"usr/share/blender/{pkgver[:-2]}/scripts/addons_core/io_scene_gltf2/libextern_draco.so"
-    self.install_dir("usr/lib/blender")
-    self.rename(
-        draco_path, "usr/lib/blender/libextern_draco.so", relative=False
-    )
-    self.install_link(
-        draco_path, "../../../../../../lib/blender/libextern_draco.so"
-    )
 
     python.precompile(self, "usr/share/blender")

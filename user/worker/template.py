@@ -1,6 +1,6 @@
 pkgname = "worker"
-pkgver = "5.2.2"
-pkgrel = 0
+pkgver = "6.0.0"
+pkgrel = 1
 build_style = "gnu_configure"
 hostmakedepends = ["automake", "libtool", "pkgconf"]
 makedepends = [
@@ -9,7 +9,7 @@ makedepends = [
     "libxft-devel",
     "libxinerama-devel",
     "lua5.4-devel",
-    "openssl3-devel",
+    "openssl4-devel",
 ]
 pkgdesc = "Worker file manager"
 license = "GPL-2.0-or-later"
@@ -17,8 +17,7 @@ url = "http://www.boomerangsworld.de/cms/worker/index.html"
 source = (
     f"http://www.boomerangsworld.de/cms/worker/downloads/worker-{pkgver}.tar.gz"
 )
-sha256 = "c49c5d39be9e12bf2cb9fdeefefa2e6021b34c5ba02692eda0ac8231eba826fe"
-hardening = ["cfi", "vis"]
+sha256 = "5023f57a7a14c3cf69ba7775fbf1ee364b4d3d3832861dec8b252063e4625530"
 # no tests
 # FIXME lintpixmaps
 options = ["!check", "!lintpixmaps"]

@@ -1,6 +1,6 @@
 pkgname = "python-authres"
 pkgver = "1.2.0"
-pkgrel = 4
+pkgrel = 5
 build_style = "python_pep517"
 hostmakedepends = [
     "python-build",
@@ -16,7 +16,3 @@ source = f"$(PYPI_SITE)/a/authres/authres-{pkgver}.tar.gz"
 sha256 = "93d1b995ad7ce21e62db649f361048125dd6022563a0ae8a23909465f1fd25b7"
 # no tests
 options = ["!check"]
-
-
-def post_install(self):
-    self.install_license("COPYING")

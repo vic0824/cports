@@ -1,9 +1,9 @@
 from cbuild.util import layout as _layout
 
 pkgname = "llvm23"
-pkgver = "23.1.6"
+pkgver = "23.1.8"
 _majver = pkgver[0:2]
-pkgrel = 1
+pkgrel = 0
 build_style = "cmake"
 # Nonux (H-7): with no /usr there is a single LLVM, installed with the "/"
 # prefix straight into /bin, /lib, /include and /share; "usr" here is what
@@ -93,7 +93,7 @@ pkgdesc = "Low Level Virtual Machine - 23.x"
 license = "Apache-2.0 WITH LLVM-exception AND NCSA"
 url = "https://llvm.org"
 source = f"https://github.com/llvm/llvm-project/releases/download/llvmorg-{pkgver}/llvm-project-{pkgver}.src.tar.xz"
-sha256 = "d3b86ab29cfb4445a6652e5c2642ccc75e04e38084dde3701d323320f35a31da"
+sha256 = "3c29e3e3f31b01df916fabbbf3590bb1901e6e88f96daa1891f9722a33916433"
 # reduce size of debug symbols
 debug_level = 1
 tool_flags = {

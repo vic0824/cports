@@ -2,7 +2,7 @@
 # and are shared for all, while the linked libs are abi-stable and have to
 # be latest at all times (like main toolchain)
 pkgname = "llvm-runtimes-cross"
-pkgver = "23.1.6"
+pkgver = "23.1.8"
 _llvm_majver = pkgver[0:2]
 pkgrel = 0
 build_style = "cmake"
@@ -52,7 +52,7 @@ pkgdesc = "Cross-toolchain LLVM runtimes"
 license = "Apache-2.0 WITH LLVM-exception AND NCSA"
 url = "https://llvm.org"
 source = f"https://github.com/llvm/llvm-project/releases/download/llvmorg-{pkgver}/llvm-project-{pkgver}.src.tar.xz"
-sha256 = "d3b86ab29cfb4445a6652e5c2642ccc75e04e38084dde3701d323320f35a31da"
+sha256 = "3c29e3e3f31b01df916fabbbf3590bb1901e6e88f96daa1891f9722a33916433"
 # crosstoolchain
 options = ["!cross", "!check", "!lto", "empty"]
 
