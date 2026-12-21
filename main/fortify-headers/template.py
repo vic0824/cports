@@ -17,3 +17,7 @@ options = ["bootstrap"]
 
 def build(self):
     pass
+
+
+def post_install(self):
+    self.install_license("LICENSE")
