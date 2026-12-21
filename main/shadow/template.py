@@ -2,7 +2,7 @@ from cbuild.util import layout as _layout
 
 pkgname = "shadow"
 pkgver = "4.17.2"
-pkgrel = 0
+pkgrel = 1
 build_style = "gnu_configure"
 configure_args = [
     "--enable-shared",
