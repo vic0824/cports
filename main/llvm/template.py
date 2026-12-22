@@ -12,7 +12,8 @@ depends = [
     f"llvm{_majver}" if _merged else f"llvm{_majver}-default",
     self.with_pkgver("llvm-libs"),
     self.with_pkgver("llvm-binutils"),
-    self.with_pkgver("llvm-runtimes"),
+    # with no /usr the runtimes are a package of their own (D-40)
+    "nonux-libcxx" if _merged else self.with_pkgver("llvm-runtimes"),
 ]
 # providers for autopkgs since this used to be not a metapackage
 # we can't use renames because those subpkgs are missing
@@ -165,7 +166,7 @@ _subpkgs = {
         "runtimes",
         False,  # use-default
         True,  # has-dbg
-        True,  # cond
+        not _merged,  # cond
         [],
         [],
     ),
