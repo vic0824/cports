@@ -323,8 +323,11 @@ def post_install(self):
         )
 
     # with no /usr the runtimes and their headers are already in /lib and
-    # /include, the only copy there is
+    # /include, the only copy there is; the shared libraries are packaged by
+    # main/nonux-libcxx, which builds them without the rest of LLVM (D-40)
     if _merged:
+        self.uninstall("usr/lib/libc++*.so.*", glob=True)
+        self.uninstall("usr/lib/libunwind.so.*", glob=True)
         return
 
     # move runtimes into default prefix as only one link copy is allowed
@@ -745,7 +748,7 @@ def _(self):
     return install
 
 
-@split("runtimes")
+@split("runtimes", not _merged)
 def _(self):
     self.subdesc = "runtimes"
     self.renames = [
@@ -769,10 +772,11 @@ def _(self):
 def _(self):
     self.subdesc = "runtimes base devel files"
     # don't resolve via symlink
+    _rtpkg = "nonux-libcxx" if _merged else f"llvm{_majver}-runtimes"
     self.depends = [
-        f"so:libc++abi.so.1!llvm{_majver}-runtimes",
-        f"so:libc++.so.1!llvm{_majver}-runtimes",
-        f"so:libunwind.so.1!llvm{_majver}-runtimes",
+        f"so:libc++abi.so.1!{_rtpkg}",
+        f"so:libc++.so.1!{_rtpkg}",
+        f"so:libunwind.so.1!{_rtpkg}",
     ]
     self.options = ["!scanrundeps", "ltostrip", "!splitstatic"]
     self.provides = [self.with_pkgver("llvm-runtimes-devel-default")]

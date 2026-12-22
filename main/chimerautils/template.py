@@ -23,6 +23,9 @@ makedepends = [
 # depend on llvm-runtimes to pull in post-transition layout
 # since the provider versions are the same as libcxx etc
 depends = ["base-files", "debianutils", "llvm-runtimes"]
+if _layout.merged():
+    # its shared libraries come from nonux-libcxx, found by soname (D-40)
+    depends.remove("llvm-runtimes")
 # compat
 provides = [
     self.with_pkgver("musl-fts"),
