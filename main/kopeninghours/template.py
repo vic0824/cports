@@ -1,6 +1,6 @@
 pkgname = "kopeninghours"
-pkgver = "26.08.3"
-pkgrel = 0
+pkgver = "26.12.0"
+pkgrel = 2
 build_style = "cmake"
 # make_check_wrapper = ["wlheadless-run", "--"]
 configure_args = ["-DQT_MAJOR_VERSION=6"]
@@ -27,7 +27,7 @@ url = "https://invent.kde.org/libraries/kopeninghours"
 source = (
     f"$(KDE_SITE)/release-service/{pkgver}/src/kopeninghours-{pkgver}.tar.xz"
 )
-sha256 = "0d785277e38bf37e1bed5d85749c48f7fc228a3f94b995236f4bf52db445241a"
+sha256 = "ff5ccd7d19b525131baa5b905cf81e637123e291ff2d36e10cd29cf9ea779069"
 
 
 @split("devel")

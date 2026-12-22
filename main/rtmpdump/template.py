@@ -1,12 +1,12 @@
 pkgname = "rtmpdump"
 pkgver = "2.4.20210219"
-pkgrel = 3
+pkgrel = 5
 build_style = "makefile"
 make_build_args = ["CRYPTO=OPENSSL"]
 make_install_args = ["prefix=/usr", "sbindir=/usr/bin", "mandir=/usr/share/man"]
 make_use_env = True
 hostmakedepends = ["pkgconf"]
-makedepends = ["zlib-ng-compat-devel", "openssl3-devel", "linux-headers"]
+makedepends = ["zlib-ng-compat-devel", "openssl4-devel", "linux-headers"]
 pkgdesc = "Toolkit for RTMP streams"
 license = "GPL-2.0-or-later"
 url = "https://rtmpdump.mplayerhq.hu"
@@ -38,8 +38,7 @@ def init_configure(self):
 
 @split("libs")
 def _(self):
-    # transitional
-    self.provides = [self.with_pkgver("librtmp")]
+    self.renames = ["librtmp"]
 
     return self.default_libs()
 
@@ -47,7 +46,6 @@ def _(self):
 @split("devel")
 def _(self):
     self.depends += ["zlib-ng-compat-devel"]
-    # transitional
-    self.provides = [self.with_pkgver("librtmp-devel")]
+    self.renames = ["librtmp-devel"]
 
     return self.default_devel()

@@ -1,6 +1,6 @@
 pkgname = "git"
 pkgver = "2.56.1"
-pkgrel = 0
+pkgrel = 1
 hostmakedepends = [
     "asciidoctor",
     "docbook-xsl",
@@ -15,6 +15,7 @@ makedepends = [
     "libexpat-devel",
     "libsecret-devel",
     "linux-headers",
+    "openssl4-devel",
     "pcre2-devel",
     "tk-devel",
 ]

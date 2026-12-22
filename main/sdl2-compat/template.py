@@ -1,18 +1,20 @@
 pkgname = "sdl2-compat"
 pkgver = "2.32.74"
-pkgrel = 0
+pkgrel = 1
 build_style = "cmake"
 hostmakedepends = ["cmake", "ninja", "pkgconf"]
 makedepends = ["sdl3-devel"]
-# is dlopen'ed
-depends = ["so:libSDL3.so.0!sdl3"]
-# sdl is transitional, current names are versioned
-provides = [self.with_pkgver("sdl2"), self.with_pkgver("sdl")]
+renames = ["sdl2", "sdl"]
+dynamic_shlibs = ["libSDL3.so.0"]
 pkgdesc = "Compatibility layer for SDL 2"
 license = "Zlib"
 url = "https://github.com/libsdl-org/sdl2-compat"
 source = f"{url}/releases/download/release-{pkgver}/sdl2-compat-{pkgver}.tar.gz"
 sha256 = "ec68abde77e2e459c8abc4f9587b8976b5d2a657b2bfda2fb3a079b0f8924588"
+
+
+def post_install(self):
+    self.install_license("LICENSE.txt")
 
 
 @split("devel-static")
@@ -26,9 +28,6 @@ def _(self):
 def _(self):
     # pull in expected makedepends for stuff
     self.depends += [self.with_pkgver("sdl2-compat-devel-static"), "sdl3-devel"]
-    self.provides = [
-        self.with_pkgver("sdl2-devel"),
-        self.with_pkgver("sdl-devel"),
-    ]
+    self.renames = ["sdl2-devel", "sdl-devel"]
 
     return self.default_devel()

@@ -1,5 +1,5 @@
 pkgname = "qt6-qtmultimedia"
-pkgver = "6.12.0"
+pkgver = "6.12.1"
 pkgrel = 0
 build_style = "cmake"
 # these install /usr/lib/qt6/plugins/multimedia/libmockmultimediaplugin.a which
@@ -32,19 +32,14 @@ checkdepends = [
     "gst-plugins-good",
     "xwayland-run",
 ]
-depends = [
-    # dlopen
-    "so:libva-drm.so.2!libva",
-    "so:libva-x11.so.2!libva",
-    "so:libva.so.2!libva",
-]
+dynamic_shlibs = ["libva-drm.so.2", "libva-x11.so.2", "libva.so.2"]
 pkgdesc = "Qt6 Multimedia component"
 license = (
     "LGPL-2.1-only AND LGPL-3.0-only AND GPL-3.0-only WITH Qt-GPL-exception-1.0"
 )
 url = "https://www.qt.io"
 source = f"https://download.qt.io/official_releases/qt/{pkgver[:-2]}/{pkgver}/submodules/qtmultimedia-everywhere-src-{pkgver}.tar.xz"
-sha256 = "3143f53b64257ba2a0685c940f5dce476c75871ff86b516de45cfd54ea93a62d"
+sha256 = "5a125bc2bede8c6512296e0f3204a9922741fd144fcae7d4a66b3c007bb125e3"
 # FIXME: int breaks at least tst_qaudiodecoderbackend
 hardening = ["!int"]
 # TODO

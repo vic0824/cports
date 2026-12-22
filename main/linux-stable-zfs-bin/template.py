@@ -1,5 +1,5 @@
 pkgname = "linux-stable-zfs-bin"
-pkgver = "2.4.4.7.3.3"
+pkgver = "2.4.5.7.3.9"
 _zfsver = ".".join(pkgver.split(".")[0:3])
 _kernver = pkgver[len(_zfsver) + 1 :]
 pkgrel = 0
@@ -11,6 +11,9 @@ pkgdesc = f"OpenZFS modules for kernel {_kernver}"
 license = "CDDL-1.0"
 url = "https://openzfs.github.io/openzfs-docs"
 options = ["!cross"]
+
+if self.profile.arch == "riscv64":
+    broken = "compiler ICE building zstd code"
 
 
 def init_configure(self):

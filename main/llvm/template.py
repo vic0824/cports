@@ -1,9 +1,9 @@
 from cbuild.util import layout as _layout
 
 pkgname = "llvm"
-pkgver = "23.1.6"
+pkgver = "23.1.8"
 _majver = pkgver[0:2]
-pkgrel = 1
+pkgrel = 0
 build_style = "meta"
 # Nonux (H-7): with no /usr llvm23 builds no "-default" link packages, its
 # versioned subpackages are the providers

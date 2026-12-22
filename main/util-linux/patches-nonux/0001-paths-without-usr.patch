@@ -3,15 +3,15 @@ Built-in paths without /usr, /sbin and /var/run.
 Why it is needed: include/pathnames.h, shared by all the util-linux
 programs, names directories that do not exist in Nonux (docs/hier.md): the
 default PATH for users and root (/usr/local/bin, /usr/bin, /sbin, ...),
-/sbin/shutdown and /sbin/poweroff, /usr/lib/os-release (Nonux has
-/lib/os-release), the motd under /usr/share/misc, the word lists under
-/usr/share/dict, /var/run/nologin and the translations under
-/usr/share/locale (include/nls.h). The fs helper search path is a meson
-option, set in the template.
+/sbin/shutdown and /sbin/poweroff, /usr/lib/os-release, the motd under
+/usr/share/misc, the word lists under /usr/share/dict, /var/run/nologin and
+the translations under /usr/share/locale (include/nls.h). The fs helper
+search path is a meson option, set in the template.
 
-Since D-38 (16 December 2026) base-files ships os-release only in /etc, so
-the /lib fallback finds nothing; it stays harmless and is kept to avoid
-a rebuild.
+/usr/lib/os-release becomes /lib/os-release, a fallback that finds nothing:
+base-files ships os-release only in /etc (D-38).
+
+Rebased on 2.42.4, which moved the /etc/issue macros out of the file.
 
 Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
 
@@ -63,8 +63,8 @@ Upstream: not proposable, it targets the Nonux layout.
  
  #define _PATH_TERMCOLORS_DIRNAME "terminal-colors.d"
  #define _PATH_TERMCOLORS_DIR	"/etc/" _PATH_TERMCOLORS_DIRNAME
-@@ -78,15 +70,15 @@
- #define _PATH_ISSUEDIR		"/etc/" _PATH_ISSUE_DIRNAME
+@@ -73,15 +65,15 @@
+ #endif
  
  #define _PATH_OS_RELEASE_ETC	"/etc/os-release"
 -#define _PATH_OS_RELEASE_USR	"/usr/lib/os-release"

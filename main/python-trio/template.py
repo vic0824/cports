@@ -1,5 +1,5 @@
 pkgname = "python-trio"
-pkgver = "0.30.0"
+pkgver = "0.35.0"
 pkgrel = 1
 build_style = "python_pep517"
 make_check_args = [
@@ -28,7 +28,7 @@ pkgdesc = "Python library for async concurrency"
 license = "Apache-2.0 OR MIT"
 url = "https://github.com/python-trio/trio"
 source = f"{url}/archive/refs/tags/v{pkgver}.tar.gz"
-sha256 = "eaa877a19e21ca500234b28b029ffb46a6b8cedcc6a6387568ee7f8f2b972602"
+sha256 = "9a01142cdda05ceded674f41619ddb71ebbbe608eb15f8e4ff7452cf1a7d0842"
 
 
 def post_install(self):

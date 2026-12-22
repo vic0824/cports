@@ -1,5 +1,5 @@
 pkgname = "nginx"
-pkgver = "1.30.7"
+pkgver = "1.30.9"
 pkgrel = 0
 build_style = "configure"
 configure_args = [
@@ -63,7 +63,7 @@ hostmakedepends = [
     "libxml2-devel",
     "libxslt-devel",
     "linux-headers",
-    "openssl3-devel",
+    "openssl4-devel",
     "pcre2-devel",
     "perl",
     "zlib-ng-compat-devel",
@@ -81,12 +81,12 @@ license = "BSD-2-Clause"
 url = "https://nginx.org"
 source = [
     f"https://nginx.org/download/nginx-{pkgver}.tar.gz",
-    "https://github.com/nginx/nginx-tests/archive/cf2b5bf5f9.tar.gz",
+    "https://github.com/nginx/nginx-tests/archive/032f566737.tar.gz",
 ]
 source_paths = [".", "nginx-tests"]
 sha256 = [
-    "2565b5c837050e958f70fb0f73c48e2bca4542ad349fd356f46fb0c72610bc6e",
-    "1555dad9e93eb55711dc4ea42b52f62b326ecd72c55add966ff71277d937070c",
+    "ac9d2bdee6da1f98e12eedf25775048dab2ca2253a4979f54f0402eaaf414039",
+    "202f6bf7badbebf45dcda0d94649c570c0a98a71703eb9b597f1ca16843faece",
 ]
 file_modes = {
     # must be present in main package
@@ -110,7 +110,8 @@ def check(self):
     with self.pushd("nginx-tests"):
         self.do(
             "prove",
-            f"--jobs={max(self.make_jobs, 16)}",
+            # annoyingly racy test suite
+            "--jobs=1",
             ".",
             env={"TEST_NGINX_BINARY": "../objs/nginx"},
         )
@@ -122,6 +123,7 @@ def post_install(self):
     self.install_man("man/nginx.8")
     self.install_sysusers(self.files_path / "sysusers.conf")
     self.install_tmpfiles(self.files_path / "tmpfiles.conf")
+    self.install_file(self.files_path / "nginx.wrapper", "usr/lib", mode=0o755)
     self.install_service(self.files_path / "nginx")
     # better default configs, mostly adapted from alpine
     self.uninstall("etc/nginx/nginx.conf")

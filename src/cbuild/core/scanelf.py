@@ -8,14 +8,14 @@ _tsizes = "_BH_I___Q"
 
 
 def _make_struct(lst):
-    v32 = "".join(map(lambda x: _tsizes[x[1]], lst))
-    v64 = "".join(map(lambda x: _tsizes[x[2]], lst))
+    v32 = "".join([_tsizes[x[1]] for x in lst])
+    v64 = "".join([_tsizes[x[2]] for x in lst])
     return (v32, v64)
 
 
 def _make_sepstruct(l32, l64):
-    v32 = "".join(map(lambda x: _tsizes[x[1]], l32))
-    v64 = "".join(map(lambda x: _tsizes[x[1]], l64))
+    v32 = "".join([_tsizes[x[1]] for x in l32])
+    v64 = "".join([_tsizes[x[1]] for x in l64])
     return (v32, v64)
 
 
@@ -318,7 +318,7 @@ def scan(pkg, somap):
             if fparts[0] != "boot":
                 elf_badpath.append(fpath)
         # expand
-        mtype, etype, is_static, interp, textrel, xstk, needed, soname = scanned
+        _, etype, is_static, interp, textrel, xstk, needed, soname = scanned
         # has textrels
         if textrel and not pkg.options["textrels"]:
             elf_textrels.append(fpath)

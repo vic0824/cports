@@ -1,6 +1,6 @@
 pkgname = "qt6-qt5compat"
-pkgver = "6.12.0"
-pkgrel = 0
+pkgver = "6.12.1"
+pkgrel = 1
 build_style = "cmake"
 # FIXME: times out after 5 minutes on aarch64
 make_check_args = ["-E", "(tst_qxmlinputsource|module_includes)"]
@@ -12,10 +12,11 @@ license = (
 )
 url = "https://www.qt.io"
 source = f"https://download.qt.io/official_releases/qt/{pkgver[:-2]}/{pkgver}/submodules/qt5compat-everywhere-src-{pkgver}.tar.xz"
-sha256 = "78cf1c283795312a7fa31c73eb7f7f556b48374adc484f10ad5a3c0bcb59264e"
+sha256 = "32f47f68de1299d48faf02858be66fd708ee1273b1579e4fad474e7e728318b5"
 
 
 def post_install(self):
+    self.install_license("LICENSES/Qt-GPL-exception-1.0.txt")
     self.uninstall("usr/tests")
 
 

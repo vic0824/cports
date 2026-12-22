@@ -77,11 +77,11 @@ def _get_new_deps(pkg, origin):
 
     # shlib requires
     if hasattr(pkg, "so_requires"):
-        deps += map(lambda v: f"so:{v}", sorted(pkg.so_requires))
+        deps += [f"so:{v}" for v in sorted(pkg.so_requires)]
 
     # .pc file requires
     if hasattr(pkg, "pc_requires"):
-        deps += map(lambda v: f"pc:{v}", sorted(pkg.pc_requires))
+        deps += [f"pc:{v}" for v in sorted(pkg.pc_requires)]
 
     # dinit service requires
     if hasattr(pkg, "svc_requires"):
@@ -103,18 +103,18 @@ def _get_new_deps(pkg, origin):
 
     # shlib provides
     if hasattr(pkg, "aso_provides"):
-        provides += map(
-            lambda x: f"so:{x[0]}={x[1]}",
-            sorted(pkg.aso_provides, key=lambda x: x[0]),
-        )
+        provides += [
+            f"so:{x[0]}={x[1]}"
+            for x in sorted(pkg.aso_provides, key=lambda y: y[0])
+        ]
 
     # .pc file provides
     if hasattr(pkg, "pc_provides"):
-        provides += map(lambda x: f"pc:{x}", sorted(pkg.pc_provides))
+        provides += [f"pc:{x}" for x in sorted(pkg.pc_provides)]
 
     # command provides
     if hasattr(pkg, "cmd_provides"):
-        provides += map(lambda x: f"cmd:{x}", sorted(pkg.cmd_provides))
+        provides += [f"cmd:{x}" for x in sorted(pkg.cmd_provides)]
 
     # service provides
     if hasattr(pkg, "svc_provides"):
@@ -338,9 +338,9 @@ def gen_mkpkg(pkg, repo, arch, binpkg, mkf, adesc=None):
         fpath = pkg.chroot_destdir / f
         recursive = False
         if len(pkg.file_modes[f]) == 4:
-            uname, gname, fmode, recursive = pkg.file_modes[f]
+            uname, gname, _, recursive = pkg.file_modes[f]
         else:
-            uname, gname, fmode = pkg.file_modes[f]
+            uname, gname, _ = pkg.file_modes[f]
         # avoid noops (except when xattring, then we need to re-chown)
         if (uname == "root" or uname == 0) and (gname == "root" or gname == 0):
             if f not in pkg.file_xattrs:

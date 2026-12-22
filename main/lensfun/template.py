@@ -1,6 +1,6 @@
 pkgname = "lensfun"
 pkgver = "0.3.4"
-pkgrel = 4
+pkgrel = 5
 build_style = "cmake"
 configure_args = [
     "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
@@ -28,6 +28,10 @@ if self.profile.arch in [
     makedepends += ["libomp-devel"]
 else:
     configure_args += ["-DBUILD_TESTS=OFF"]
+
+
+def post_install(self):
+    self.install_license("docs/cc-by-sa-3.0.txt")
 
 
 @split("devel")

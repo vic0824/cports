@@ -1,13 +1,13 @@
 pkgname = "gopass-jsonapi"
-pkgver = "1.17.4"
-pkgrel = 0
+pkgver = "1.17.8"
+pkgrel = 1
 build_style = "go"
 hostmakedepends = ["go"]
 pkgdesc = "JSON API for gopass"
 license = "MIT"
 url = "https://www.gopass.pw"
 source = f"https://github.com/gopasspw/gopass-jsonapi/archive/refs/tags/v{pkgver}.tar.gz"
-sha256 = "5cc12a3894a60fc3b0233344636638fcb04a0e834912247160e333878a60e37f"
+sha256 = "07804549524d0fc19cd9bb705733494048d6af85514bfba83bdf456ad49daacb"
 
 
 def post_install(self):

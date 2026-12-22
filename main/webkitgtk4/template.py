@@ -1,6 +1,6 @@
 # mirrors the gtk3 webkitgtk template
 pkgname = "webkitgtk4"
-pkgver = "2.54.2"
+pkgver = "2.54.5"
 pkgrel = 0
 build_style = "cmake"
 configure_args = [
@@ -90,7 +90,6 @@ makedepends = [
     "sysprof-capture",
     "wayland-devel",
     "wayland-protocols",
-    "woff2-devel",
     "wpebackend-fdo-devel",
 ]
 depends = [
@@ -103,7 +102,7 @@ pkgdesc = "GTK4 port of the WebKit browser engine"
 license = "LGPL-2.1-or-later AND BSD-2-Clause"
 url = "https://webkitgtk.org"
 source = f"{url}/releases/webkitgtk-{pkgver}.tar.xz"
-sha256 = "a76345b391bef6211fb5ab6cfab2e86b285d18cda17cbb9ade595f1252b86065"
+sha256 = "006a84c92c71a7f168d4dce7db8b3cbe7bd92fe6cb5c87565cdbfd56aedbd7b1"
 debug_level = 1  # otherwise LTO link runs out of memory + fat debuginfo
 tool_flags = {
     "CFLAGS": ["-DNDEBUG"],

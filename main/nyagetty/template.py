@@ -16,6 +16,7 @@ hardening = ["vis", "cfi"]
 
 
 def post_install(self):
+    self.install_license("LICENSE.txt")
     if _layout.merged():
         # Nonux starts agetty from its own services, with no wrapper
         # scripts (decision D-18b)

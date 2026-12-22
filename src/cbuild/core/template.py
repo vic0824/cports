@@ -432,6 +432,7 @@ core_fields = [
     ("replaces", [], list, False, True, False),
     ("replaces_priority", 0, int, False, True, True),
     ("install_if", [], list, False, True, False),
+    ("dynamic_shlibs", [], list, False, True, False),
     ("ignore_shlibs", [], list, False, True, False),
     # build systems
     ("configure_args", [], list, False, False, False),
@@ -535,6 +536,7 @@ core_fields_priority = [
     ("replaces", True),
     ("replaces_priority", True),
     ("install_if", True),
+    ("dynamic_shlibs", True),
     ("ignore_shlibs", True),
     ("triggers", True),
     ("origin", True),
@@ -721,9 +723,10 @@ class AstValidatorVisitor(ast.NodeVisitor):
         ast.NodeVisitor.generic_visit(self, node)
 
 
-class Template(Package):
-    _tmpl_dict = {}
+_tmpl_dict = {}
 
+
+class Template(Package):
     def __init__(
         self,
         tmplp,
@@ -769,7 +772,7 @@ class Template(Package):
         self.parent = None
         self.rparent = self
         self.autopkg = None
-        self.subpackages = []
+        self.used_subpackages = []
         self.all_subpackages = []
         self.subpkg_list = []
         self.source_date_epoch = None
@@ -809,58 +812,30 @@ class Template(Package):
 
         self.run_check = run_check and not self._current_profile.cross
 
-        # resolve all source repos available to this package
-        self.source_repositories = [self.repository]
-        crepo = self.repository
-        # the toplevel repo is already added
-        while True:
-            # check if the current repo has a parent link
-            rp = paths.distdir() / crepo / ".parent"
-            if not rp.is_symlink():
-                break
-            # try resolving it, if it resolves, consider it
-            try:
-                rp = rp.readlink()
-            except Exception:
-                break
-            # it resolved, consider the name
-            crepo = rp.name
-            # skip if it does not resolve to a repository
-            if not (paths.distdir() / crepo).is_dir():
-                break
-            # append and repeat
-            self.source_repositories.append(crepo)
-
         self.exec_module(init, contents)
 
     def exec_module(self, init, contents=None):
         def splitpkg_deco(subname, cond=True):
             def deco(f):
-                spkgname = f"{self.pkgname}-{subname}"
                 if f.__name__ != "_":
                     self.error(
                         f"subpackage function '{f.__name__}' must be called '_'"
                     )
-                self.all_subpackages.append(spkgname)
+                self.all_subpackages.append((subname, None))
                 if cond:
-                    self.subpackages.append((spkgname, f, None))
+                    self.used_subpackages.append((subname, f, None))
 
             return deco
 
         def alternative_deco(alternative, cond=True, base=None):
             def deco(f):
-                spkgname = self.pkgname
-                if base:
-                    spkgname += f"-{base}"
                 if f.__name__ != "_":
                     self.error(
                         f"alternative function '{f.__name__}' must be called '_'"
                     )
-                self.all_subpackages.append(
-                    f"{alternative.removeprefix('!')}-{spkgname}-default"
-                )
+                self.all_subpackages.append((base, alternative))
                 if cond:
-                    self.subpackages.append((spkgname, f, alternative))
+                    self.used_subpackages.append((base, f, alternative))
 
             return deco
 
@@ -901,7 +876,7 @@ class Template(Package):
                 self.init_from_mod()
             return
 
-        modh, modspec = Template._tmpl_dict.get(self.full_pkgname, (None, None))
+        modh, modspec = _tmpl_dict.get(self.full_pkgname, (None, None))
         if modh:
             # found in cache, gonna need to clear the module handle
             # and then reexec it to populate it with fresh contents
@@ -917,7 +892,7 @@ class Template(Package):
             )
             modh = importlib.util.module_from_spec(modspec)
             # cache
-            Template._tmpl_dict[self.full_pkgname] = (modh, modspec)
+            _tmpl_dict[self.full_pkgname] = (modh, modspec)
 
         self._mod_handle = modh
         modspec.loader.exec_module(modh)
@@ -1042,7 +1017,13 @@ class Template(Package):
 
         spdupes = {}
         # link subpackages and fill in their fields
-        for spn, spf, spa in self.subpackages:
+        for spb, spf, spa in self.used_subpackages:
+            # construct the name, spb can only be None for alternatives
+            if spb:
+                spn = f"{self.pkgname}-{spb}"
+            else:
+                spn = self.pkgname
+            # construct the alternative name
             if spa:
                 spn = f"{spa.removeprefix('!')}-{spn}-default"
                 if spa.startswith("!"):
@@ -1142,7 +1123,7 @@ class Template(Package):
         from cbuild.core import dependencies
 
         def _resolve_bdep(opkg, depn):
-            for sr in opkg.source_repositories:
+            for sr in get_cats()[opkg.repository]:
                 rp = paths.distdir() / sr
                 tp = rp / depn / "template.py"
                 if tp.is_file():
@@ -2943,9 +2924,42 @@ def sanitize_pkgname(pkgname, error=True):
     return tmplpath.resolve().parent
 
 
+# main is always allowed and has no dependencies
+_allow_cats = {"main": ["main"]}
+
+
 def register_cats(cats):
-    global _allow_cats
-    _allow_cats = cats
+    for cat in cats:
+        if cat == "main":
+            continue
+        # full category repo name
+        catrepo = f"main/chimera-repo-{cat}"
+        # check if this is a valid category
+        tmplpath = paths.distdir() / catrepo / "template.py"
+        if not tmplpath.is_file():
+            raise errors.CbuildException(
+                f"missing repository template for '{cat}'"
+            )
+        # figure out category dependencies
+        catdeps = [cat]
+        tmplp = Template(
+            catrepo,
+            None,
+            True,
+            False,
+            (1, 1),
+            False,
+            False,
+            None,
+            target="lint",
+        )
+        for d in tmplp.depends:
+            cd = d.removeprefix("chimera-repo-")
+            if d == cd:
+                continue
+            catdeps.append(cd)
+        # register
+        _allow_cats[cat] = catdeps
 
 
 def get_cats():

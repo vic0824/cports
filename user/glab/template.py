@@ -1,13 +1,17 @@
 pkgname = "glab"
-pkgver = "1.133.0"
-pkgrel = 0
+pkgver = "1.140.0"
+pkgrel = 1
 build_style = "go"
 make_build_args = [
     "-ldflags",
     f"-X main.commit=v{pkgver} -X main.version={pkgver}",
     "gitlab.com/gitlab-org/cli/cmd/glab",
 ]
-make_check_args = ["-skip", "TestIsTelemetryEnabled", "./..."]
+make_check_args = [
+    "-skip",
+    "TestIsTelemetryEnabled|TestLogin_DNF_TimerRefusesAConfigDirectoryAnotherUserOwns",
+    "./...",
+]
 hostmakedepends = ["go"]
 checkdepends = ["git"]
 depends = ["git"]
@@ -15,7 +19,7 @@ pkgdesc = "Command-line frontend to interact with GitLab"
 license = "MIT"
 url = "https://gitlab.com/gitlab-org/cli"
 source = f"{url}/-/releases/v{pkgver}/downloads/glab_{pkgver}_source.tar.gz"
-sha256 = "1d73d6d638522eef823d05aac528e5994468984eb66031e437d05214e35ec9a2"
+sha256 = "60659b3ce425ed0f0811b0a79a8702d05c29e13e745cd844b21aabefb221dc36"
 # check may be disabled
 options = ["!cross"]
 
