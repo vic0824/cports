@@ -1,6 +1,6 @@
 pkgname = "base-files"
 pkgver = "0.2"
-pkgrel = 2
+pkgrel = 3
 _netbase_ver = "6.5"
 replaces = ["dinit-chimera<0.99.11-r2", "gcompat<1.1.0-r2"]
 # highest priority dir owner
@@ -248,6 +248,13 @@ def _install_nonux(self):
     # cmake's GNUInstallDirs reads it to pick lib instead of lib64.
     self.install_file(self.template_path / "files-nonux/os-release", "etc")
     self.install_file(fp / "lib/chimera-release", "etc")
+
+    # the public key of Nonux's published packages (decision D-41): apk
+    # accepts packages signed with it. In /etc only, as every default (H-8)
+    self.install_file(
+        self.template_path / "files-nonux/keys/nonux-packages.rsa.pub",
+        "etc/apk/keys",
+    )
 
     # Systemwide profile snippets: a single place, /etc/profile.d
     for f in (fp / "profile.d").glob("*.sh"):
