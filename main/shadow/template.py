@@ -2,7 +2,7 @@ from cbuild.util import layout as _layout
 
 pkgname = "shadow"
 pkgver = "4.17.2"
-pkgrel = 1
+pkgrel = 2
 build_style = "gnu_configure"
 configure_args = [
     "--enable-shared",
@@ -55,6 +55,8 @@ if _layout.merged():
     configure_args.append("--without-libpam")
     makedepends.remove("linux-pam-devel")
     depends.remove("linux-pam")
+    # no cache of SSSD to clear with /usr/sbin/sss_cache, no btrfs (D-21)
+    configure_args += ["--without-sssd", "--without-btrfs"]
 
 
 def pre_install(self):
