@@ -2,7 +2,7 @@ from cbuild.util import layout as _layout
 
 pkgname = "util-linux"
 pkgver = "2.42.4"
-pkgrel = 0
+pkgrel = 1
 build_style = "meson"
 configure_args = [
     "--auto-feature=enabled",
