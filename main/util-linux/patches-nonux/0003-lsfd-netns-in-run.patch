@@ -1,0 +1,33 @@
+lsfd: network namespaces in /run/netns.
+
+Why it is needed: lsfd opens /var/run/netns at every run, to give names to
+the network namespaces that ip makes there. /var/run does not exist in
+Nonux (docs/hier.md): the directory is /run/netns.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
+
+Upstream: could be proposed, /var/run is a link to /run elsewhere.
+
+diff --git a/lsfd-cmd/sock-xinfo.c b/lsfd-cmd/sock-xinfo.c
+index b56b669..3eec2dd 100644
+--- a/lsfd-cmd/sock-xinfo.c
++++ b/lsfd-cmd/sock-xinfo.c
+@@ -261,14 +261,14 @@ void initialize_sock_xinfos(void)
+ 	}
+ 
+ 	/* Load /proc/net/{unix,...} of the network namespace
+-	 * specified with netns files under /var/run/netns/.
++	 * specified with netns files under /run/netns/.
+ 	 *
+ 	 * `ip netns' command pins a network namespace on
+-	 * /var/run/netns.
++	 * /run/netns.
+ 	 */
+-	pc = ul_new_path("/var/run/netns");
++	pc = ul_new_path("/run/netns");
+ 	if (!pc)
+-		err(EXIT_FAILURE, _("failed to alloc path context for /var/run/netns"));
++		err(EXIT_FAILURE, _("failed to alloc path context for /run/netns"));
+ 	dir = ul_path_opendir(pc, NULL);
+ 	if (dir == NULL)
+ 		goto out;
