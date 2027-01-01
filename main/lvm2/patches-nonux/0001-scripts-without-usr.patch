@@ -1,0 +1,114 @@
+lvm2: the scripts use programs in /bin and sockets in /run.
+
+Why it is needed: fsadm, lvm_import_vdo, lvmpersist and
+lvresize_fs_helper put /sbin, /usr/sbin and /usr/bin in PATH,
+blkdeactivate runs /sbin/mdadm, /usr/bin/mountpoint and /sbin/multipathd by
+absolute path, and lvmdump looks for the daemons' sockets in /var/run.
+None exists in Nonux (docs/hier.md): blkdeactivate would skip RAID arrays
+and fail to see what is mounted. Its list of mount points never to unmount
+loses the directories that do not exist.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
+
+Upstream: not proposable, it targets the Nonux layout.
+
+diff --git a/scripts/blkdeactivate.sh.in b/scripts/blkdeactivate.sh.in
+index c65a4ac..20a9b02 100644
+--- a/scripts/blkdeactivate.sh.in
++++ b/scripts/blkdeactivate.sh.in
+@@ -34,9 +34,9 @@ TOOL=blkdeactivate
+ DEV_DIR="/dev"
+ SYS_BLK_DIR="/sys/block"
+ 
+-MDADM="/sbin/mdadm"
+-MOUNTPOINT="/usr/bin/mountpoint"
+-MPATHD="/sbin/multipathd"
++MDADM="/bin/mdadm"
++MOUNTPOINT="/bin/mountpoint"
++MPATHD="/bin/multipathd"
+ UMOUNT="/bin/umount"
+ VDO="/bin/vdo"
+ 
+@@ -102,12 +102,9 @@ declare -A SKIP_VG_LIST=()
+ # (list is an associative array!)
+ #
+ declare -A SKIP_UMOUNT_LIST=(["/"]=1 \
+-                             ["/lib"]=1 ["/lib64"]=1 \
+-                             ["/bin"]=1 ["/sbin"]=1 \
+-                             ["/var"]=1 ["/var/log"]=1 \
+-                             ["/usr"]=1 \
+-                             ["/usr/lib"]=1 ["/usr/lib64"]=1 \
+-                             ["/usr/sbin"]=1 ["/usr/bin"]=1)
++                             ["/lib"]=1 \
++                             ["/bin"]=1 \
++                             ["/var"]=1 ["/var/log"]=1)
+ # Bash can't properly handle '[' and ']' used as a subscript
+ # within the '()'initialization - it needs to be done separately!
+ SKIP_UMOUNT_LIST["[SWAP]"]=1
+diff --git a/scripts/fsadm.sh b/scripts/fsadm.sh
+index 53afacc..724b529 100755
+--- a/scripts/fsadm.sh
++++ b/scripts/fsadm.sh
+@@ -34,7 +34,7 @@ set -euE -o pipefail
+ TOOL="fsadm"
+ 
+ _SAVEPATH=$PATH
+-PATH="/sbin:/usr/sbin:/bin:/usr/bin:$PATH"
++PATH="/bin:$PATH"
+ 
+ tool_usage() {
+ 	cat <<-EOF
+diff --git a/scripts/lvm_import_vdo.sh b/scripts/lvm_import_vdo.sh
+index d581f32..700da7d 100755
+--- a/scripts/lvm_import_vdo.sh
++++ b/scripts/lvm_import_vdo.sh
+@@ -33,7 +33,7 @@ IMPORT_NAME="VDO_${TOOL}_${RANDOM}$$"
+ TEMPDIR="${TMPDIR:-/tmp}/$IMPORT_NAME"
+ 
+ _SAVEPATH=$PATH
+-PATH="/sbin:/usr/sbin:/bin:/usr/bin:$PATH"
++PATH="/bin:$PATH"
+ 
+ # Set of trapped signals
+ declare -a SIGNALS=("HUP" "INT" "QUIT" "ABRT" "TERM" "EXIT")
+diff --git a/scripts/lvmdump.sh.in b/scripts/lvmdump.sh.in
+index fbb5d24..47fc278 100644
+--- a/scripts/lvmdump.sh.in
++++ b/scripts/lvmdump.sh.in
+@@ -47,8 +47,8 @@ fi
+ # and DMSETUP_BINARY respectively
+ LVM=${LVM_BINARY-lvm}
+ DMSETUP=${DMSETUP_BINARY-dmsetup}
+-LVMETAD_SOCKET=${LVM_LVMETAD_SOCKET-/var/run/lvm/lvmetad.socket}
+-LVMPOLLD_SOCKET=${LVM_LVMPOLLD_SOCKET-/var/run/lvm/lvmpolld.socket}
++LVMETAD_SOCKET=${LVM_LVMETAD_SOCKET-/run/lvm/lvmetad.socket}
++LVMPOLLD_SOCKET=${LVM_LVMPOLLD_SOCKET-/run/lvm/lvmpolld.socket}
+ 
+ die() {
+     code=$1; shift
+diff --git a/scripts/lvmpersist.sh b/scripts/lvmpersist.sh
+index 11079d6..5d57b3d 100755
+--- a/scripts/lvmpersist.sh
++++ b/scripts/lvmpersist.sh
+@@ -1320,7 +1320,7 @@ validate_override() {
+ #
+ # BEGIN SCRIPT
+ #
+-PATH="/sbin:/usr/sbin:/bin:/usr/bin"
++PATH="/bin"
+ SCRIPTNAME=$(basename "$0")
+ 
+ if [ $# -lt 1 ]; then
+diff --git a/scripts/lvresize_fs_helper.sh b/scripts/lvresize_fs_helper.sh
+index 8cb91f0..0c36547 100755
+--- a/scripts/lvresize_fs_helper.sh
++++ b/scripts/lvresize_fs_helper.sh
+@@ -14,7 +14,7 @@
+ 
+ set -euE -o pipefail
+ 
+-PATH="/sbin:/usr/sbin:/bin:/usr/bin:$PATH"
++PATH="/bin:$PATH"
+ GETOPT="ugetopt"
+ SCRIPTNAME=$(basename "$0")
+ DM_DEV_DIR="${DM_DEV_DIR:-/dev}"

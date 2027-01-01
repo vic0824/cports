@@ -1,6 +1,6 @@
 pkgname = "debianutils"
 pkgver = "5.23.2"
-pkgrel = 0
+pkgrel = 1
 pkgdesc = "Miscellaneous utilities from Debian"
 license = "GPL-2.0-or-later"
 url = "https://tracker.debian.org/pkg/debianutils"

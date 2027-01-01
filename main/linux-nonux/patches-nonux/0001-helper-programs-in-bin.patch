@@ -1,0 +1,107 @@
+The kernel runs its helper programs from /bin.
+
+Why it is needed: the kernel runs some programs by absolute path in /sbin,
+with a PATH of /sbin, /bin, /usr/sbin and /usr/bin, and Nonux has only
+/bin (docs/hier.md):
+- /sbin/reboot, for an orderly reboot after a hardware protection event;
+  there is no setting for it, and the reboot would become an emergency one;
+- /sbin/poweroff, the default of the kernel.poweroff_cmd sysctl;
+- /sbin/request-key, when the kernel needs a key (NFS, for example);
+- /sbin/init, tried at every boot before /bin/init (found by the
+  forbidden-path tracer). files/nonux.config sets DEFAULT_INIT to
+  /bin/init, so this list is reached only if that fails.
+
+Only code that is built into the kernel is changed. Modules for programs
+that Nonux does not package (bridge-stp, drbdadm, nfsd's and ocfs2's
+helpers, v86d) are on the exception list of the path audit
+(tools/path-audit in the Nonux repository).
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory), after linux-lts's patches.
+
+Upstream: not proposable, it targets the Nonux layout.
+
+diff --git a/init/main.c b/init/main.c
+index 225904e38..bc8b88f8f 100644
+--- a/init/main.c
++++ b/init/main.c
+@@ -1509,8 +1509,7 @@ static int __ref kernel_init(void *unused)
+ 			return 0;
+ 	}
+ 
+-	if (!try_to_run_init_process("/sbin/init") ||
+-	    !try_to_run_init_process("/etc/init") ||
++	if (!try_to_run_init_process("/etc/init") ||
+ 	    !try_to_run_init_process("/bin/init") ||
+ 	    !try_to_run_init_process("/bin/sh"))
+ 		return 0;
+diff --git a/kernel/cgroup/cgroup-v1.c b/kernel/cgroup/cgroup-v1.c
+index a9e029b57..994252897 100644
+--- a/kernel/cgroup/cgroup-v1.c
++++ b/kernel/cgroup/cgroup-v1.c
+@@ -832,7 +832,7 @@ void cgroup1_release_agent(struct work_struct *work)
+ 
+ 	/* minimal command environment */
+ 	envp[0] = "HOME=/";
+-	envp[1] = "PATH=/sbin:/bin:/usr/sbin:/usr/bin";
++	envp[1] = "PATH=/bin";
+ 	envp[2] = NULL;
+ 
+ 	call_usermodehelper(argv[0], argv, envp, UMH_WAIT_EXEC);
+diff --git a/kernel/module/kmod.c b/kernel/module/kmod.c
+index 25f253812..484d389ac 100644
+--- a/kernel/module/kmod.c
++++ b/kernel/module/kmod.c
+@@ -74,7 +74,7 @@ static int call_modprobe(char *orig_module_name, int wait)
+ 	static char *envp[] = {
+ 		"HOME=/",
+ 		"TERM=linux",
+-		"PATH=/sbin:/usr/sbin:/bin:/usr/bin",
++		"PATH=/bin",
+ 		NULL
+ 	};
+ 	char *module_name;
+diff --git a/kernel/reboot.c b/kernel/reboot.c
+index eb514a35e..3b92f8dc3 100644
+--- a/kernel/reboot.c
++++ b/kernel/reboot.c
+@@ -846,15 +846,15 @@ void ctrl_alt_del(void)
+ }
+ 
+ #define POWEROFF_CMD_PATH_LEN  256
+-static char poweroff_cmd[POWEROFF_CMD_PATH_LEN] = "/sbin/poweroff";
+-static const char reboot_cmd[] = "/sbin/reboot";
++static char poweroff_cmd[POWEROFF_CMD_PATH_LEN] = "/bin/poweroff";
++static const char reboot_cmd[] = "/bin/reboot";
+ 
+ static int run_cmd(const char *cmd)
+ {
+ 	char **argv;
+ 	static char *envp[] = {
+ 		"HOME=/",
+-		"PATH=/sbin:/bin:/usr/sbin:/usr/bin",
++		"PATH=/bin",
+ 		NULL
+ 	};
+ 	int ret;
+diff --git a/security/keys/request_key.c b/security/keys/request_key.c
+index b153f3697..9ce064f08 100644
+--- a/security/keys/request_key.c
++++ b/security/keys/request_key.c
+@@ -117,7 +117,7 @@ static int call_usermodehelper_keys(const char *path, char **argv, char **envp,
+  */
+ static int call_sbin_request_key(struct key *authkey, void *aux)
+ {
+-	static char const request_key[] = "/sbin/request-key";
++	static char const request_key[] = "/bin/request-key";
+ 	struct request_key_auth *rka = get_request_key_auth(authkey);
+ 	const struct cred *cred = current_cred();
+ 	key_serial_t prkey, sskey;
+@@ -177,7 +177,7 @@ static int call_sbin_request_key(struct key *authkey, void *aux)
+ 	/* set up a minimal environment */
+ 	i = 0;
+ 	envp[i++] = "HOME=/";
+-	envp[i++] = "PATH=/sbin:/bin:/usr/sbin:/usr/bin";
++	envp[i++] = "PATH=/bin";
+ 	envp[i] = NULL;
+ 
+ 	/* set up the argument list */

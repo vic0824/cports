@@ -1,0 +1,151 @@
+useradd and usermod: no lookups in /usr and /sbin.
+
+Why it is needed: three built-in paths that do not exist in Nonux
+(docs/hier.md), the first two found by the forbidden-path tracer:
+- useradd copies a second skeleton directory, /usr/etc/skel, into every
+  new home. Nonux has only /etc/skel: there is no second one by default. It
+  can still be set with USRSKEL in /etc/default/useradd;
+- useradd resets the counter of PAM's pam_tally2 by running
+  /sbin/pam_tally2. Nonux has no PAM (D-30): the function is removed;
+- useradd and usermod do not warn that the shell /sbin/nologin is missing.
+  Here it is /bin/nologin.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
+
+Upstream: pam_tally2 was removed from Linux-PAM 1.5.0, so that part could
+be proposed; the rest targets the Nonux layout.
+
+diff --git a/src/useradd.c b/src/useradd.c
+index f420930..a050156 100644
+--- a/src/useradd.c
++++ b/src/useradd.c
+@@ -76,7 +76,7 @@
+ #define SKEL_DIR "/etc/skel"
+ #endif
+ #ifndef USRSKELDIR
+-#define USRSKELDIR "/usr/etc/skel"
++#define USRSKELDIR ""
+ #endif
+ #ifndef USER_DEFAULTS_FILE
+ #define USER_DEFAULTS_FILE "/etc/default/useradd"
+@@ -237,7 +237,6 @@ static void faillog_reset (uid_t);
+ #ifdef ENABLE_LASTLOG
+ static void lastlog_reset (uid_t);
+ #endif /* ENABLE_LASTLOG */
+-static void tallylog_reset (const char *);
+ static void usr_update (unsigned long subuid_count, unsigned long subgid_count);
+ static void create_home (void);
+ static void create_mail (void);
+@@ -459,7 +458,8 @@ get_defaults(void)
+ 			if (streq(ccp, ""))
+ 				ccp = USRSKELDIR;
+ 
+-			if (prefix[0]) {
++			/* none stays none, and not the prefix itself */
++			if (prefix[0] && !streq(ccp, "")) {
+ 				char  *dut;
+ 
+ 				xasprintf(&dut, "%s/%s", prefix, ccp);
+@@ -1413,7 +1413,7 @@ static void process_flags (int argc, char **argv)
+ 				}
+ 				if (!streq(optarg, "")
+ 				     && '*'  != optarg[0]
+-				     && !streq(optarg, "/sbin/nologin")
++				     && !streq(optarg, "/bin/nologin")
+ 				     && (   stat(optarg, &st) != 0
+ 				         || S_ISDIR(st.st_mode)
+ 				         || access(optarg, X_OK) != 0)) {
+@@ -2070,51 +2070,6 @@ static void lastlog_reset (uid_t uid)
+ }
+ #endif /* ENABLE_LASTLOG */
+ 
+-static void tallylog_reset (const char *user_name)
+-{
+-	const char pam_tally2[] = "/sbin/pam_tally2";
+-	const char *pname;
+-	pid_t childpid;
+-	int failed;
+-	int status;
+-
+-	if (access(pam_tally2, X_OK) == -1)
+-		return;
+-
+-	/* set SIGCHLD to default for waitpid */
+-	signal(SIGCHLD, SIG_DFL);
+-
+-	failed = 0;
+-	switch (childpid = fork())
+-	{
+-	case -1: /* error */
+-		failed = 1;
+-		break;
+-	case 0: /* child */
+-		pname = Basename(pam_tally2);
+-		execl(pam_tally2, pname, "--user", user_name, "--reset", "--quiet", NULL);
+-		/* If we come here, something has gone terribly wrong */
+-		perror(pam_tally2);
+-		exit(42);       /* don't continue, we now have 2 processes running! */
+-		/* NOTREACHED */
+-		break;
+-	default: /* parent */
+-		if (waitpid(childpid, &status, 0) == -1 || !WIFEXITED(status) || WEXITSTATUS(status) != 0)
+-			failed = 1;
+-		break;
+-	}
+-
+-	if (failed)
+-	{
+-		fprintf (stderr,
+-		         _("%s: failed to reset the tallylog entry of user \"%s\"\n"),
+-		         Prog, user_name);
+-		SYSLOG ((LOG_WARN, "failed to reset the tallylog entry of user \"%s\"", user_name));
+-	}
+-
+-	return;
+-}
+-
+ /*
+  * usr_update - create the user entries
+  *
+@@ -2691,15 +2646,6 @@ int main (int argc, char **argv)
+ 	nscd_flush_cache ("group");
+ 	sssd_flush_cache (SSSD_DB_PASSWD | SSSD_DB_GROUP);
+ 
+-	/*
+-	 * tallylog_reset needs to be able to lookup
+-	 * a valid existing user name,
+-	 * so we cannot call it before close_files()
+-	 */
+-	if (!lflg && getpwuid (user_id) != NULL) {
+-		tallylog_reset (user_name);
+-	}
+-
+ #ifdef WITH_SELINUX
+ 	if (Zflg) {
+ 		if (set_seuser (user_name, user_selinux, user_selinux_range) != 0) {
+@@ -2721,8 +2667,10 @@ int main (int argc, char **argv)
+ 		if (home_added) {
+ 			copy_tree (def_template, prefix_user_home, false, true,
+ 			           (uid_t)-1, user_id, (gid_t)-1, user_gid);
+-			copy_tree (def_usrtemplate, prefix_user_home, false, true,
+-			           (uid_t)-1, user_id, (gid_t)-1, user_gid);
++			if (!streq(def_usrtemplate, "")) {
++				copy_tree (def_usrtemplate, prefix_user_home, false, true,
++				           (uid_t)-1, user_id, (gid_t)-1, user_gid);
++			}
+ 		} else {
+ 			fprintf (stderr,
+ 			         _("%s: warning: the home directory %s already exists.\n"
+diff --git a/src/usermod.c b/src/usermod.c
+index a570d23..bd6c879 100644
+--- a/src/usermod.c
++++ b/src/usermod.c
+@@ -1164,7 +1164,7 @@ process_flags(int argc, char **argv)
+ 				}
+ 				if (!streq(optarg, "")
+ 				     && '*'  != optarg[0]
+-				     && !streq(optarg, "/sbin/nologin")
++				     && !streq(optarg, "/bin/nologin")
+ 				     && (   stat(optarg, &st) != 0
+ 				         || S_ISDIR(st.st_mode)
+ 				         || access(optarg, X_OK) != 0)) {

@@ -2,7 +2,7 @@ from cbuild.util import layout as _layout
 
 pkgname = "chimerautils"
 pkgver = "15.1.2"
-pkgrel = 3
+pkgrel = 4
 build_style = "meson"
 configure_args = [
     f"--libexecdir={_layout.path('lib/chimerautils')}",
@@ -97,7 +97,11 @@ def _tmpfiles(self, name):
     # the copies of the /etc files are in /share/chimerautils
     out = self.cwd / "nonux" / name
     out.parent.mkdir(exist_ok=True)
-    out.write_text(src.read_text().replace(" /usr/share/", " /share/"))
+    text = src.read_text().replace(" /usr/share/", " /share/")
+    if name == "chimerautils-extra.conf":
+        # tip and cu lock the serial line there; nothing else makes it
+        text += "\n# lock files of tip and cu\nd /run/lock 1777 root root -\n"
+    out.write_text(text)
     return out
 
 

@@ -1,6 +1,6 @@
 pkgname = "libxo"
 pkgver = "1.7.5"
-pkgrel = 0
+pkgrel = 1
 build_style = "gnu_configure"
 configure_args = []
 configure_gen = []
