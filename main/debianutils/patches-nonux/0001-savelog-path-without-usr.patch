@@ -1,0 +1,23 @@
+savelog: only /bin after the caller's PATH.
+
+Why it is needed: savelog adds /sbin, /usr/sbin and /usr/bin to PATH, which
+do not exist in Nonux (docs/hier.md): a program it does not find is looked
+up there.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
+
+Upstream: not proposable, it targets the Nonux layout.
+
+diff --git a/savelog b/savelog
+index d3c3c1b..f265080 100644
+--- a/savelog
++++ b/savelog
+@@ -80,7 +80,7 @@
+ #	restats files often.
+ 
+ # common location
+-export PATH=$PATH:/sbin:/bin:/usr/sbin:/usr/bin
++export PATH=$PATH:/bin
+ COMPRESS="gzip"
+ COMPRESS_OPTS="-f"
+ COMPRESS_STRENGTH_DEF="-9";
