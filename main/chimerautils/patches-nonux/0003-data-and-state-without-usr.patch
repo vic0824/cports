@@ -1,0 +1,160 @@
+chimerautils: data, lock and recovery paths of the Nonux layout.
+
+Why: some tools have built-in paths that do not exist in Nonux
+(docs/hier.md), so that part of them cannot work:
+- whereis looks for sources in /usr/src (found by the forbidden-path
+  tracer);
+- look reads the word list in /usr/share/dict;
+- calendar looks for calendars in /usr/share and /usr/local/share;
+- ee reads its defaults from /usr/share/misc;
+- tip and cu make their lock files in /var/lock;
+- vi keeps the copies for recovery in /var/tmp/vi.recover;
+- locate's scripts add /usr/bin to PATH, sort in /var/tmp and prune it.
+
+What changes: /share instead of /usr/share, /etc/calendar for the
+administrator's calendars, /run/lock, and /tmp, which hier.md gives for
+/var/tmp (H-1: vi's copies do not survive a reboot). whereis has no source
+directories any more, as it has none to look in: -s alone answers "no
+directories to search", -S still takes directories.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
+
+Upstream: no as is; the paths could come from the build's prefix.
+
+diff --git a/src.freebsd/ee/ee.c b/src.freebsd/ee/ee.c
+index 49ac4bf..2dfcee3 100644
+--- a/src.freebsd/ee/ee.c
++++ b/src.freebsd/ee/ee.c
+@@ -4116,7 +4116,7 @@ Format(void)
+ }
+ 
+ unsigned char *init_name[3] = {
+-	"/usr/share/misc/init.ee", 
++	"/share/misc/init.ee", 
+ 	NULL, 
+ 	".init.ee"
+ 	};
+diff --git a/src.freebsd/findutils/locate/locate/concatdb.sh.in b/src.freebsd/findutils/locate/locate/concatdb.sh.in
+index c6e434b..7d7b9ee 100644
+--- a/src.freebsd/findutils/locate/locate/concatdb.sh.in
++++ b/src.freebsd/findutils/locate/locate/concatdb.sh.in
+@@ -40,8 +40,8 @@ set -o pipefail
+ # The directory containing locate subprograms
+ : ${LIBEXECDIR:=@LIBEXECDIR@}; export LIBEXECDIR
+ 
+-PATH=$LIBEXECDIR:/bin:/usr/bin:$PATH; export PATH
+-: ${TMPDIR:=/var/tmp}; export TMPDIR;
++PATH=$LIBEXECDIR:/bin:$PATH; export PATH
++: ${TMPDIR:=/tmp}; export TMPDIR;
+ 
+ # utilities to built locate database
+ : ${bigram:=locate.bigram}
+diff --git a/src.freebsd/findutils/locate/locate/locate.rc b/src.freebsd/findutils/locate/locate/locate.rc
+index 3aa4161..b9e9a2b 100644
+--- a/src.freebsd/findutils/locate/locate/locate.rc
++++ b/src.freebsd/findutils/locate/locate/locate.rc
+@@ -15,7 +15,7 @@
+ #SEARCHPATHS="/"
+ 
+ # paths unwanted in output
+-#PRUNEPATHS="/tmp /var/tmp"
++#PRUNEPATHS="/tmp"
+ 
+ # directories unwanted in output
+ #PRUNEDIRS=".zfs"
+diff --git a/src.freebsd/findutils/locate/locate/mklocatedb.sh.in b/src.freebsd/findutils/locate/locate/mklocatedb.sh.in
+index 9822028..4fb150d 100644
+--- a/src.freebsd/findutils/locate/locate/mklocatedb.sh.in
++++ b/src.freebsd/findutils/locate/locate/mklocatedb.sh.in
+@@ -37,9 +37,9 @@ set -o pipefail
+ 
+ # The directory containing locate subprograms
+ : ${LIBEXECDIR:=@LIBEXECDIR@}; export LIBEXECDIR
+-: ${TMPDIR:=/var/tmp}; export TMPDIR
++: ${TMPDIR:=/tmp}; export TMPDIR
+ 
+-PATH=$LIBEXECDIR:/bin:/usr/bin:$PATH; export PATH
++PATH=$LIBEXECDIR:/bin:$PATH; export PATH
+ 
+ # utilities to built locate database
+ : ${bigram:=locate.bigram}
+diff --git a/src.freebsd/findutils/locate/locate/updatedb.sh.in b/src.freebsd/findutils/locate/locate/updatedb.sh.in
+index 3b7f9e7..7537713 100644
+--- a/src.freebsd/findutils/locate/locate/updatedb.sh.in
++++ b/src.freebsd/findutils/locate/locate/updatedb.sh.in
+@@ -48,12 +48,12 @@ fi
+ tmp=$TMPDIR/_updatedb$$
+ trap 'rc=$?; rm -f $tmp; rmdir $TMPDIR; trap - 0; exit $rc' 0 1 2 3 5 10 15
+ 
+-PATH=$LIBEXECDIR:/bin:/usr/bin:$PATH; export PATH
++PATH=$LIBEXECDIR:/bin:$PATH; export PATH
+ 
+ : ${mklocatedb:=locate.mklocatedb}	 # make locate database program
+ : ${FCODES:=/var/db/locate.database}	 # the database
+ : ${SEARCHPATHS="/"}		# directories to be put in the database
+-: ${PRUNEPATHS="/tmp /var/tmp"} # unwanted directories
++: ${PRUNEPATHS="/tmp"} # unwanted directories
+ : ${PRUNEDIRS=".zfs"}	# unwanted directories, in any parent
+ # allowed filesystems
+ : ${FILESYSTEMS="ext2 ext3 ext4 xfs vfat exfat ntfs ntfs3 f2fs zfs btrfs reiserfs reiser4 jfs nilfs2 bcachefs"}
+diff --git a/src.freebsd/miscutils/calendar/pathnames.h b/src.freebsd/miscutils/calendar/pathnames.h
+index fdd9c83..29d55b9 100644
+--- a/src.freebsd/miscutils/calendar/pathnames.h
++++ b/src.freebsd/miscutils/calendar/pathnames.h
+@@ -31,5 +31,5 @@
+ 
+ #include <paths.h>
+ 
+-#define	_PATH_INCLUDE	"/usr/share/calendar"
+-#define	_PATH_INCLUDE_LOCAL	"/usr/local/share/calendar"
++#define	_PATH_INCLUDE	"/share/calendar"
++#define	_PATH_INCLUDE_LOCAL	"/etc/calendar"
+diff --git a/src.freebsd/miscutils/look/pathnames.h b/src.freebsd/miscutils/look/pathnames.h
+index e0c3296..2578ca3 100644
+--- a/src.freebsd/miscutils/look/pathnames.h
++++ b/src.freebsd/miscutils/look/pathnames.h
+@@ -29,4 +29,4 @@
+  * SUCH DAMAGE.
+  */
+ 
+-#define	_PATH_WORDS	"/usr/share/dict/words"
++#define	_PATH_WORDS	"/share/dict/words"
+diff --git a/src.freebsd/miscutils/whereis/pathnames.h b/src.freebsd/miscutils/whereis/pathnames.h
+index 7d2fe1f..d17017a 100644
+--- a/src.freebsd/miscutils/whereis/pathnames.h
++++ b/src.freebsd/miscutils/whereis/pathnames.h
+@@ -43,7 +43,8 @@
+ "/usr/src/secure/libexec:/usr/src/crypto:"		\
+ "/usr/src/games"
+ #else
+-#define PATH_SOURCES "/usr/src"
++/* none: Nonux has no source directory */
++#define PATH_SOURCES ""
+ #endif
+ 
+ /* Each subdirectory of PATH_PORTS will be appended to PATH_SOURCES. */
+diff --git a/src.freebsd/nvi/meson.build b/src.freebsd/nvi/meson.build
+index 332734b..960a6c0 100644
+--- a/src.freebsd/nvi/meson.build
++++ b/src.freebsd/nvi/meson.build
+@@ -121,7 +121,7 @@ pathnames_data = configuration_data()
+ pathnames_data.set('vi_cv_path_msgcat', join_paths(
+     get_option('prefix'), get_option('datadir'), 'vi/catalog'
+ ) + '/')
+-pathnames_data.set('vi_cv_path_preserve', '/var/tmp/vi.recover/')
++pathnames_data.set('vi_cv_path_preserve', '/tmp/vi.recover/')
+ 
+ configure_file(
+     input: 'files/pathnames.h.in',
+diff --git a/src.freebsd/tip/tip/pathnames.h b/src.freebsd/tip/tip/pathnames.h
+index 00bffa8..d1f1746 100644
+--- a/src.freebsd/tip/tip/pathnames.h
++++ b/src.freebsd/tip/tip/pathnames.h
+@@ -35,6 +35,6 @@
+ #include <paths.h>
+ 
+ #define	_PATH_ACULOG		"/var/log/aculog"
+-#define	_PATH_LOCKDIRNAME	"/var/lock/LCK..%s"
++#define	_PATH_LOCKDIRNAME	"/run/lock/LCK..%s"
+ #define	_PATH_PHONES		"/etc/phones"
+ #define	_PATH_REMOTE		"/etc/remote"
