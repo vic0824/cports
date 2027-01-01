@@ -1,0 +1,23 @@
+bzmore: use the caller's PATH.
+
+Why it is needed: bzmore puts /usr/bin first in PATH, to find bzip2, sed,
+stty and more. In Nonux /usr does not exist (docs/hier.md) and every
+program is in /bin, already in PATH: each command was looked up in
+/usr/bin first. Found by the forbidden-path tracer.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory).
+
+Upstream: not proposable, it targets the Nonux layout.
+
+diff --git a/bzmore b/bzmore
+index d314043..9ee1f4b 100644
+--- a/bzmore
++++ b/bzmore
+@@ -3,7 +3,6 @@
+ # Bzmore wrapped for bzip2, 
+ # adapted from zmore by Philippe Troin <phil@fifi.org> for Debian GNU/Linux.
+ 
+-PATH="/usr/bin:$PATH"; export PATH
+ 
+ prog=`echo $0 | sed 's|.*/||'`
+ case "$prog" in
