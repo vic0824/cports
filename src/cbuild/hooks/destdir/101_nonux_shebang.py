@@ -9,7 +9,7 @@ import re
 from cbuild.core import layout
 
 _shebang = re.compile(
-    rb"^(#![ \t]*)(?:/usr(?:/local)?/s?bin|/sbin)/(?=[^/\s]+(?:\s|$))"
+    rb"^(#![ \t]*)(?:/+usr(?:/+local)?/+s?bin|/+sbin)/+(?=[^/\s]+(?:\s|$))"
 )
 
 
