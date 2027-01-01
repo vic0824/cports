@@ -2,7 +2,7 @@ from cbuild.util import layout as _layout
 
 pkgname = "lvm2"
 pkgver = "2.03.43"
-pkgrel = 1
+pkgrel = 2
 build_style = "gnu_configure"
 configure_args = [
     "--enable-editline",

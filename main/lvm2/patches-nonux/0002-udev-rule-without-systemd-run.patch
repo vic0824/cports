@@ -1,0 +1,28 @@
+lvm2: the udev rule activates volume groups without systemd-run.
+
+Why it is needed: with systemd running, the rule activates a complete
+volume group through /usr/bin/systemd-run. Nonux has neither systemd nor
+/usr (docs/hier.md): only the other branch, which Chimera's
+udev-no-systemd.patch added, can ever run. It is now the only one.
+
+Applied only with CBUILD_TARGET_PREFIX=/ (patches-nonux directory), after that patch.
+
+Upstream: not proposable, it targets the Nonux layout.
+
+diff --git a/udev/69-dm-lvm.rules.in b/udev/69-dm-lvm.rules.in
+index 25ab610..c2d7a8b 100644
+--- a/udev/69-dm-lvm.rules.in
++++ b/udev/69-dm-lvm.rules.in
+@@ -89,12 +89,6 @@ LABEL="lvm_scan"
+ # it's better suited to appearing in the journal.
+ 
+ IMPORT{program}="(LVM_EXEC)/lvm pvscan --cache --listvg --checkcomplete --vgonline --autoactivation event --udevoutput --journal=output $env{DEVNAME}"
+-TEST!="/run/systemd/system", GOTO="lvm_direct_vgchange"
+-
+-ENV{LVM_VG_NAME_COMPLETE}=="?*", RUN+="(SYSTEMDRUN) --no-block --property DefaultDependencies=no --unit lvm-activate-$env{LVM_VG_NAME_COMPLETE} (LVM_EXEC)/lvm vgchange -aay --autoactivation event $env{LVM_VG_NAME_COMPLETE}"
+-GOTO="lvm_end"
+-
+-LABEL="lvm_direct_vgchange"
+ ENV{LVM_VG_NAME_COMPLETE}=="?*", RUN+="(LVM_EXEC)/lvm vgchange -aay --autoactivation event $env{LVM_VG_NAME_COMPLETE}"
+ GOTO="lvm_end"
+ 
