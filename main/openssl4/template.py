@@ -2,7 +2,7 @@ from cbuild.util import layout as _layout
 
 pkgname = "openssl4"
 pkgver = "4.1.1"
-pkgrel = 0
+pkgrel = 1
 build_style = "configure"
 configure_script = "Configure"
 configure_args = [
